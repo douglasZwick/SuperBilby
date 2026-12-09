@@ -1,0 +1,19 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Launch Picotron",
+      "type": "shell",
+      "command": "& 'C:/Program Files (x86)/Picotron/picotron.exe' 2>&1 | ForEach-Object ToString | Out-Host",
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true
+      },
+      "runOptions": {
+        "runOn": "folderOpen"
+      },
+      "problemMatcher": []
+    }
+  ]
+}

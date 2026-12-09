@@ -38,3 +38,9 @@ luac.out
 *.i*86
 *.x86_64
 *.hex
+
+# Picotron-specific
+.info.pod
+
+# But we DON'T want to ignore the cartridge-level metadata
+!/SuperBilby.p64/.info.pod

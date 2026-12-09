@@ -11,7 +11,7 @@ function mover.new()
 		speed_max = 3,
 		accel = 2.0 / 16.0,
 		decel = 2.0 / 16.0,
-		min_jump_speed = 1, -- jump speed while standing still
+		min_jump_speed = 2.5, -- jump speed while standing still
 		max_jump_speed = 4,	-- jump speed at full running start
 		rising_speed = 0,
 		initial_rising_speed = 12.0 / 16.0,
