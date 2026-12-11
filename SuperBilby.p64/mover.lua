@@ -1,172 +1,216 @@
 --[[pod_format="raw",created="2026-12-02 19:37:41",modified="2026-12-08 08:21:20",revision=164]]
+once "component.lua"
+once "body.lua"
+once "tilemap_collider.lua"
 once "utils.lua"
 
 
-mover = {
-	name = "mover",
-}
-mover.__index = mover
-function mover.new()
-	local inst = {
-		speed_max = 3,
-		accel = 2.0 / 16.0,
-		decel = 2.0 / 16.0,
-		min_jump_speed = 2.5, -- jump speed while standing still
-		max_jump_speed = 4,	-- jump speed at full running start
-		rising_speed = 0,
-		initial_rising_speed = 12.0 / 16.0,
-		rising_decel = 1.0 / 16.0,
-		grounded = false,
-		prev_grounded = false,
-		rising = false,
-		coyote_duration = 4, -- time in frames
-		coyote_timer = 0,
-	}
-	return setmetatable(inst, mover)
-end
+---@class Mover : Component
+---@field SpeedMax number
+---@field Accel number
+---@field Decel number
+---@field MinJumpSpeed number
+---@field MaxJumpSpeed number
+---@field RisingSpeed number
+---@field InitialRisingSpeed number
+---@field RisingDecel number
+---@field Grounded boolean
+---@field PrevGrounded boolean
+---@field Rising boolean
+---@field CoyoteDuration integer
+---@field CoyoteTimer integer
+--- Dependencies
+---@field Body Body
+---@field TilemapCollider TilemapCollider
+Mover = {}
+Mover.__index = Mover
+setmetatable(Mover, Component)
 
+---Constructs a new Mover component
+---@param owner Hero
+---@param body Body
+---@param tilemapCollider TilemapCollider
+---@return Mover
+function Mover.New(owner, body, tilemapCollider)
+	local inst = Component.New("Mover", owner)
+	inst = setmetatable(inst, Mover)	--[[@as Mover]]
 
-function mover:init()
-	-- explicit dependencies on body, tilemap_collider
-	self.body = self.owner.body
-	self.tilemap_collider = self.owner.tilemap_collider
-end
+	inst.SpeedMax = 3
+	inst.Accel = 2.0 / 16.0
+	inst.Decel = 2.0 / 16.0
+	inst.MinJumpSpeed = 2.5 -- jump speed while standing still
+	inst.MaxJumpSpeed = 4	-- jump speed at full running start
+	inst.RisingSpeed = 0
+	inst.InitialRisingSpeed = 12.0 / 16.0
+	inst.RisingDecel = 1.0 / 16.0
+	inst.Grounded = false
+	inst.PrevGrounded = false
+	inst.Rising = false
+	inst.CoyoteDuration = 4 -- time in frames
+	inst.CoyoteTimer = 0
 
-
--- Intended to be called every frame by a controller of some stripe
--- Since it's called every frame, update-ish stuff can go in here, such as
---   timer incrementation and the like
-function mover:move(input_x, jump_requested, jump_held)
-	self:ground_check()
-	self:handle_movement(input_x)
-	self:handle_jumping(jump_requested)
-	self:handle_rising(jump_held)
-	self:update_coyote_timer()
-end
-
-
-function mover:ground_check()
-	local bl, br = self.tilemap_collider:get_bottom_hotspots()
-	self.grounded = bl.triggered or br.triggered
+	inst.Body = body
+	inst.TilemapCollider = tilemapCollider
 	
-	if self.grounded and not self.prev_grounded then
-		self:land()
-	elseif not self.grounded and self.prev_grounded then
-		self:leave_ground()
+	return inst
+end
+
+
+---Intended to be called every frame by a controller of some stripe.
+---Since it's called every frame, update-ish stuff can go in here, such as
+---  timer incrementation and the like
+---@param input_x number
+---@param jump_requested boolean
+---@param jump_held boolean
+function Mover:Move(input_x, jump_requested, jump_held)
+	self:GroundCheck()
+	self:HandleMovement(input_x)
+	self:HandleJumping(jump_requested)
+	self:HandleRising(jump_held)
+	self:UpdateCoyoteTimer()
+end
+
+
+---Updates the grounded state based on the TilemapCollider's bottom hotspots
+function Mover:GroundCheck()
+	local bl, br = self.TilemapCollider:GetBottomHotspots()
+	self.Grounded = bl.Triggered or br.Triggered
+
+	if self.Grounded and not self.PrevGrounded then
+		self:Land()
+	elseif not self.Grounded and self.PrevGrounded then
+		self:LeaveGround()
 	end
-	
-	self.prev_grounded = self.grounded
+
+	self.PrevGrounded = self.Grounded
 end
 
 
-function mover:land()
+---Whatever happens when we land goes in here
+function Mover:Land()
 	-- Probably not much to do here right now, but this is where SFX would go
 end
 
 
-function mover:leave_ground()
+---Whatever happens when we become airborne goes in here
+function Mover:LeaveGround()
 	-- Start the coyote timer
-	self:start_coyote_timer()
+	self:StartCoyoteTimer()
 end
 
 
-function mover:handle_movement(input_x)
-	local vel_x = self.body:get_x()
-	
+---Processes any controller input for movement (not jumping, handled separately)
+---@param input_x number
+function Mover:HandleMovement(input_x)
+	local vel_x = self.Body:GetX()
+
 	-- Decay x velocity toward 0 if there's no controller input
 	if input_x == 0 then
 		-- Use max and min appropriately to clamp x velocity at 0
 		if vel_x >= 0 then
-			vel_x = max(0, vel_x - self.decel)
+			vel_x = max(0, vel_x - self.Decel)
 		else -- self.vel.x < 0
-			vel_x = min(0, vel_x + self.decel)
+			vel_x = min(0, vel_x + self.Decel)
 		end
 	-- Otherwise, use the 1D dot product to check input alignment with velocity
 	elseif input_x * vel_x < 0 then
 		-- Should NOT clamp, since the controller is actively trying to turn around
 		if vel_x >= 0 then
-			vel_x -= self.decel
+			vel_x -= self.Decel
 		else -- self.vel.x < 0
-			vel_x += self.decel
+			vel_x += self.Decel
 		end
 	end
-	
+
 	-- Integrate acceleration onto x velocity...
-	vel_x += input_x * self.accel
+	vel_x += input_x * self.Accel
 	-- ...then clamp x velocity to be -speed_max <= vel_x <= speed_max
-	local hi = self.speed_max
+	local hi = self.SpeedMax
 	local lo = -hi
 	vel_x = mid(lo, vel_x, hi)
-	
+
 	-- Finally, apply x velocity to the body
-	self.body:set_x(vel_x)
+	self.Body:SetX(vel_x)
 end
 
 
-function mover:handle_jumping(jump_requested)
-	if (jump_requested) self:attempt_jump()
+---Processes any controller input for beginning a jump (not maintaining, handled separately)
+---@param jump_requested boolean
+function Mover:HandleJumping(jump_requested)
+	if jump_requested then
+		self:AttemptJump() end
 end
 
 
-function mover:attempt_jump()
-	if (not self:can_jump()) return
-	
-	self:jump()
+---Jumps if possible
+function Mover:AttemptJump()
+	if not self:CanJump() then return end
+
+	self:Jump()
 end
 
 
-function mover:can_jump()
-	return self.grounded or self.coyote_timer < self.coyote_duration
+---Returns whether we can begin a new jump right now.
+---@return boolean
+function Mover:CanJump()
+	return self.Grounded or self.CoyoteTimer < self.CoyoteDuration
 end
 
 
-function mover:jump()
-	local x_speed = abs(self.body:get_x())
-	local speed_frac = x_speed / self.speed_max
-	local lo = self.min_jump_speed
-	local hi = self.max_jump_speed
-	local jump_speed = lerp(lo, hi, speed_frac)
-	self.body:set_y(jump_speed)
-	self.grounded = false
-	self:begin_rising()
+---Begins a new jump
+function Mover:Jump()
+	local x_speed = abs(self.Body:GetX())
+	local speed_frac = x_speed / self.SpeedMax
+	local lo = self.MinJumpSpeed
+	local hi = self.MaxJumpSpeed
+	local jump_speed = Lerp(lo, hi, speed_frac)
+	self.Body:SetY(jump_speed)
+	self.Grounded = false
+	self:BeginRising()
 	-- End the coyote timer, just in case it's running, by setting its value to
 	--   one more than its duration, just to be safe
-	self.coyote_timer = self.coyote_duration + 1
+	self.CoyoteTimer = self.CoyoteDuration + 1
 end
 
 
-function mover:begin_rising()
-	self.rising = true
-	self.rising_speed = self.initial_rising_speed
+---Whatever should happen when we enter the Rising state goes in here
+function Mover:BeginRising()
+	self.Rising = true
+	self.RisingSpeed = self.InitialRisingSpeed
 end
 
 
-function mover:handle_rising(jump_held)
-	if self.rising then
-		if self.body:get_y() <= 0 or not jump_held then
-			self:end_rising()
+---Processes any controller input for maintaining a jump that's already started
+---@param jump_held boolean
+function Mover:HandleRising(jump_held)
+	if self.Rising then
+		if self.Body:GetY() <= 0 or not jump_held then
+			self:EndRising()
 			return
 		end
-		
-		self.body:add_y(self.rising_speed)
-		self.rising_speed -= self.rising_decel
-		if self.rising_speed <= 0 then
-			self:end_rising()
+
+		self.Body:AddY(self.RisingSpeed)
+		self.RisingSpeed -= self.RisingDecel
+		if self.RisingSpeed <= 0 then
+			self:EndRising()
 		end
 	end
 end
 
 
-function mover:end_rising()
-	self.rising = false
+---Ends the Rising state
+function Mover:EndRising()
+	self.Rising = false
 end
 
 
-function mover:update_coyote_timer()
-	self.coyote_timer += 1
+---Ticks the coyote timer one frame forward
+function Mover:UpdateCoyoteTimer()
+	self.CoyoteTimer += 1
 end
 
 
-function mover:start_coyote_timer()
-	self.coyote_timer = 0
+---Starts (or restarts) the coyote timer
+function Mover:StartCoyoteTimer()
+	self.CoyoteTimer = 0
 end

@@ -1,236 +1,299 @@
 --[[pod_format="raw",created="2026-12-03 00:55:37",modified="2026-12-07 19:05:22",revision=97]]
+once "component.lua"
 once "const.lua"
 once "maps.lua"
 
-local tile = const.tile_size
-local half = const.tile_half
+
+local tile = Const.TILE_SIZE
+local half = Const.TILE_HALF
 local e = 1e-3	-- small epsilon, applied to keep hotspots inside this object
 local corner = 4
 
-tilemap_collider = {
-	name = "tilemap_collider",
-}
-tilemap_collider.__index = tilemap_collider
-function tilemap_collider.new()
-	local inst = {
-		hotspots = {	-- px relative to the owner's origin
-			rb = { x = half - e, y = corner, triggered = false },
-			rt = { x = half - e, y = tile - corner, triggered = false },
-			tr = { x = half - corner, y = tile - e, triggered = false },
-			tl = { x = corner - half, y = tile - e, triggered = false },
-			lt = { x = e - half, y = tile - corner, triggered = false },
-			lb = { x = e - half, y = corner, triggered = false },
-			bl = { x = corner - half, y = e, triggered = false },
-			br = { x = half - corner, y = e, triggered = false },
-		},
-		cancel_upward_velocity_on_snap_down = true,
-		debug_draw_hotspots = false,
+---@class Hotspot
+---@field X number
+---@field Y number
+---@field Triggered boolean
+
+---@class TilemapCollider : Component
+---@field Hotspots { RB: Hotspot, RT: Hotspot, TR: Hotspot, TL: Hotspot, LT: Hotspot, LB: Hotspot, BL: Hotspot, BR: Hotspot }
+---@field CancelUpwardVelocityOnSnapDown boolean
+---@field DebugDrawHotspots boolean
+--- Aliases
+---@field Pos { X: number, Y: number }
+--- Loose Dependencies
+---@field Body Body?
+TilemapCollider = {}
+TilemapCollider.__index = TilemapCollider
+setmetatable(TilemapCollider, Component)
+
+---Constructs a new TilemapCollider component
+---@param owner Hero
+---@return TilemapCollider
+function TilemapCollider.New(owner)
+	local inst = Component.New("TilemapCollider", owner)
+	inst = setmetatable(inst, TilemapCollider)	--[[@as TilemapCollider]]
+	inst.Hotspots = {	-- px relative to the owner's origin
+		RB = { X = half - e, Y = corner, Triggered = false },
+		RT = { X = half - e, Y = tile - corner, Triggered = false },
+		TR = { X = half - corner, Y = tile - e, Triggered = false },
+		TL = { X = corner - half, Y = tile - e, Triggered = false },
+		LT = { X = e - half, Y = tile - corner, Triggered = false },
+		LB = { X = e - half, Y = corner, Triggered = false },
+		BL = { X = corner - half, Y = e, Triggered = false },
+		BR = { X = half - corner, Y = e, Triggered = false },
 	}
-	return setmetatable(inst, tilemap_collider)
+	inst.CancelUpwardVelocityOnSnapDown = true
+	inst.DebugDrawHotspots = false
+
+	inst.Pos = owner.Pos
+
+	inst.Body = owner.Body	--[[@as Body]]
+
+	return inst
 end
 
 
-function tilemap_collider:init()
-	-- Intentionally an alias of the owner's position, NOT a copy!
-	self.pos = self.owner.pos
+---Gets the world X coord of this object's L side
+---@return number
+function TilemapCollider:GetWorldL()
+	return self.Pos.X - Const.TILE_HALF
+end
+---Gets the world X coord of this object's R side
+---@return number
+function TilemapCollider:GetWorldR()
+	return self.Pos.X + Const.TILE_HALF
+end
+---Gets the world Y coord of this object's B side
+---@return number
+function TilemapCollider:GetWorldB()
+	return self.Pos.Y
+end
+---Gets the world Y coord of this object's T side
+---@return number
+function TilemapCollider:GetWorldT()
+	return self.Pos.Y + Const.TILE_SIZE
 end
 
 
-function tilemap_collider:get_world_l()
-	return self.pos.x - const.tile_half
+---Gets the two R-side hotspots
+---@return Hotspot
+---@return Hotspot
+function TilemapCollider:GetRightHotspots()
+	return self.Hotspots.RB, self.Hotspots.RT
 end
-function tilemap_collider:get_world_r()
-	return self.pos.x + const.tile_half
+---Gets the two T-side hotspots
+---@return Hotspot
+---@return Hotspot
+function TilemapCollider:GetTopHotspots()
+	return self.Hotspots.TR, self.Hotspots.TL
 end
-function tilemap_collider:get_world_b()
-	return self.pos.y
+---Gets the two L-side hotspots
+---@return Hotspot
+---@return Hotspot
+function TilemapCollider:GetLeftHotspots()
+	return self.Hotspots.LT, self.Hotspots.LB
 end
-function tilemap_collider:get_world_t()
-	return self.pos.y + const.tile_size
-end
-
-
-function tilemap_collider:get_right_hotspots()
-	return self.hotspots.rb, self.hotspots.rt
-end
-function tilemap_collider:get_top_hotspots()
-	return self.hotspots.tr, self.hotspots.tl
-end
-function tilemap_collider:get_left_hotspots()
-	return self.hotspots.lt, self.hotspots.lb
-end
-function tilemap_collider:get_bottom_hotspots()
-	return self.hotspots.bl, self.hotspots.br
+---Gets the two B-side hotspots
+---@return Hotspot
+---@return Hotspot
+function TilemapCollider:GetBottomHotspots()
+	return self.Hotspots.BL, self.Hotspots.BR
 end
 
 
-function tilemap_collider:x_collision_update()
-	self:check_rl()
+function TilemapCollider:CollisionXUpdate()
+	self:CheckRL()
 end
 
 
-function tilemap_collider:y_collision_update()
-	self:check_tb()
+function TilemapCollider:CollisionYUpdate()
+	self:CheckTB()
 end
 
 
-function tilemap_collider:get_hotspot_world_x(hs)
-	return self.pos.x + hs.x
+---Gets the world X coord of the given hotspot
+---@param hs Hotspot
+---@return number
+function TilemapCollider:GetHotspotWorldX(hs)
+	return self.Pos.X + hs.X
 end
 
 
-function tilemap_collider:get_hotspot_world_y(hs)
-	return self.pos.y + hs.y
+---Gets the world Y coord of the given hotspot
+---@param hs Hotspot
+---@return number
+function TilemapCollider:GetHotspotWorldY(hs)
+	return self.Pos.Y + hs.Y
 end
 
 
-function tilemap_collider:check_rl()
+---Checks the horizontal hotspots
+function TilemapCollider:CheckRL()
 	local tileA, tileB
 	local solidA, solidB
-	local hs_world_x
-	local solid_index = const.solid_index
-	
+	local hsWorldX
+	local solidIndex = Const.SOLID_INDEX
+
 	-- Check the right!
-	tileA = self:check_hotspot(self.hotspots.rb)
-	tileB = self:check_hotspot(self.hotspots.rt)
-	
+	tileA = self:GetTileIndexAtHotspot(self.Hotspots.RB)
+	tileB = self:GetTileIndexAtHotspot(self.Hotspots.RT)
+
 	-- TODO:
 	--   Slopes will come into play here
-	solidA = fget(tileA, solid_index)
-	solidB = fget(tileB, solid_index)
-	self.hotspots.rb.triggered = solidA
-	self.hotspots.rt.triggered = solidB
-	
+	solidA = fget(tileA, solidIndex)
+	solidB = fget(tileB, solidIndex)
+	self.Hotspots.RB.Triggered = solidA
+	self.Hotspots.RT.Triggered = solidB
+
 	if solidA or solidB then
-		hs_world_x = self:get_hotspot_world_x(self.hotspots.rb)
-		local col_l = get_col_world_l_from_world_x(hs_world_x)
-		self:snap_l(col_l)
+		hsWorldX = self:GetHotspotWorldX(self.Hotspots.RB)
+		local colL = GetColWorldLFromWorldX(hsWorldX)
+		self:SnapL(colL)
 	end
-	
+
 	-- Check the left!
-	tileA = self:check_hotspot(self.hotspots.lt)
-	tileB = self:check_hotspot(self.hotspots.lb)
-	
-	solidA = fget(tileA, solid_index)
-	solidB = fget(tileB, solid_index)
-	self.hotspots.lt.triggered = solidA
-	self.hotspots.lb.triggered = solidB
-	
+	tileA = self:GetTileIndexAtHotspot(self.Hotspots.LT)
+	tileB = self:GetTileIndexAtHotspot(self.Hotspots.LB)
+
+	solidA = fget(tileA, solidIndex)
+	solidB = fget(tileB, solidIndex)
+	self.Hotspots.LT.Triggered = solidA
+	self.Hotspots.LB.Triggered = solidB
+
 	if solidA or solidB then
-		hs_world_x = self:get_hotspot_world_x(self.hotspots.lt)
-		local col_r = get_col_world_r_from_world_x(hs_world_x)
-		self:snap_r(col_r)
+		hsWorldX = self:GetHotspotWorldX(self.Hotspots.LT)
+		local ColR = GetColWorldRFromWorldX(hsWorldX)
+		self:SnapR(ColR)
 	end
 end
 
 
-function tilemap_collider:check_tb()
+---Checks the vertical hotspots
+function TilemapCollider:CheckTB()
 	local tileA, tileB
 	local solidA, solidB
-	local hs_world_y
-	local solid_index = const.solid_index
-	
+	local hsWorldY
+	local solidIndex = Const.SOLID_INDEX
+
 	-- Check the top!
-	tileA = self:check_hotspot(self.hotspots.tr)
-	tileB = self:check_hotspot(self.hotspots.tl)
-	
-	solidA = fget(tileA, solid_index)
-	solidB = fget(tileB, solid_index)
-	self.hotspots.tr.triggered = solidA
-	self.hotspots.tl.triggered = solidB
-	
+	tileA = self:GetTileIndexAtHotspot(self.Hotspots.TR)
+	tileB = self:GetTileIndexAtHotspot(self.Hotspots.TL)
+
+	solidA = fget(tileA, solidIndex)
+	solidB = fget(tileB, solidIndex)
+	self.Hotspots.TR.Triggered = solidA
+	self.Hotspots.TL.Triggered = solidB
+
 	if solidA or solidB then
-		hs_world_y = self:get_hotspot_world_y(self.hotspots.tr)
-		local row_b = get_row_world_b_from_world_y(hs_world_y)
-		self:snap_d(row_b)
+		hsWorldY = self:GetHotspotWorldY(self.Hotspots.TR)
+		local rowB = GetRowWorldBFromWorldY(hsWorldY)
+		self:SnapD(rowB)
 	end
-	
+
 	-- Check the bottom!
-	tileA = self:check_hotspot(self.hotspots.bl)
-	tileB = self:check_hotspot(self.hotspots.br)
-	
-	solidA = fget(tileA, solid_index)
-	solidB = fget(tileB, solid_index)
-	self.hotspots.bl.triggered = solidA
-	self.hotspots.br.triggered = solidB
-	
+	tileA = self:GetTileIndexAtHotspot(self.Hotspots.BL)
+	tileB = self:GetTileIndexAtHotspot(self.Hotspots.BR)
+
+	solidA = fget(tileA, solidIndex)
+	solidB = fget(tileB, solidIndex)
+	self.Hotspots.BL.Triggered = solidA
+	self.Hotspots.BR.Triggered = solidB
+
 	if solidA or solidB then
-		hs_world_y = self:get_hotspot_world_y(self.hotspots.bl)
-		local row_t = get_row_world_t_from_world_y(hs_world_y)
-		self:snap_u(row_t)
+		hsWorldY = self:GetHotspotWorldY(self.Hotspots.BL)
+		local rowT = GetRowWorldTFromWorldY(hsWorldY)
+		self:SnapU(rowT)
 	end
 end
 
 
-function tilemap_collider:snap_l(tile_l)
-	local snap_distance = tile_l - self:get_world_r()
-	self.pos.x += snap_distance
-	
-	local body = self.owner.body
-	if (body) body:set_x(min(0, body:get_x()))
+---Snaps this object to the left and cancels X velocity.
+---Called in CheckRL when our R side hits something
+---@param tileL number
+function TilemapCollider:SnapL(tileL)
+	local snapDistance = tileL - self:GetWorldR()
+	self.Pos.X += snapDistance
+
+	if self.Body then
+		self.Body:SetX(min(0, self.Body:GetX())) end
 end
-function tilemap_collider:snap_r(tile_r)
-	local snap_distance = tile_r - self:get_world_l()
-	self.pos.x += snap_distance
-	
-	local body = self.owner.body
-	if (body) body:set_x(max(0, body:get_x()))
+---Snaps this object to the right and cancels X velocity.
+---Called in CheckRL when our L side hits something
+---@param tileR number
+function TilemapCollider:SnapR(tileR)
+	local snapDistance = tileR - self:GetWorldL()
+	self.Pos.X += snapDistance
+
+	if self.Body then
+		self.Body:SetX(max(0, self.Body:GetX())) end
 end
-function tilemap_collider:snap_d(tile_b)
-	local snap_distance = tile_b - self:get_world_t()
-	self.pos.y += snap_distance
-	
-	if (not self.cancel_upward_velocity_on_snap_down) return
-	
-	local body = self.owner.body
-	if (body) body:set_y(min(0, body:get_y()))
+---Snaps this object to the down and maybe cancels Y velocity.
+---Called in CheckTB when our head hits something
+---@param tileB number
+function TilemapCollider:SnapD(tileB)
+	local snapDistance = tileB - self:GetWorldT()
+	self.Pos.Y += snapDistance
+
+	if not self.CancelUpwardVelocityOnSnapDown then return end
+
+	if self.Body then
+		self.Body:SetY(min(0, self.Body:GetY())) end
 end
-function tilemap_collider:snap_u(tile_t)
-	local snap_distance = tile_t - self:get_world_b()
-	self.pos.y += snap_distance
-	
-	local body = self.owner.body
-	if (body) body:set_y(max(0, body:get_y()))
+---Snaps this object to the up and cancels Y velocity.
+---Called in CheckTB when our feet hit something
+---@param tileT number
+function TilemapCollider:SnapU(tileT)
+	local snapDistance = tileT - self:GetWorldB()
+	self.Pos.Y += snapDistance
+
+	if self.Body then
+		self.Body:SetY(max(0, self.Body:GetY())) end
 end
 
 
-function tilemap_collider:check_hotspot(hs)
+---Gets the index of the tile that the given hotspot is touching
+---@param hs Hotspot
+---@return integer
+function TilemapCollider:GetTileIndexAtHotspot(hs)
 	-- get the world position of the hotspot by adding its XY offset to its owner's
 	--   XY position
-	local world_x = self:get_hotspot_world_x(hs)
-	local world_y = self:get_hotspot_world_y(hs)
+	local worldX = self:GetHotspotWorldX(hs)
+	local worldY = self:GetHotspotWorldY(hs)
 	-- return the tile at that world position
-	return world_mget(world_x, world_y)
+	return WorldMGet(worldX, worldY)
 end
 
 
-local function draw_hotspot(pos, hs)
-	local x = pos.x + hs.x
-	local y = pos.y + hs.y
-	local flag = hs.triggered
-	local circ_col = 2
-	local dot_col = 12
-	if flag then
-		circ_col = 8
-		dot_col = 10
+---Draws the given hotspot. Called from Draw only if the relevant debug draw flag is set
+---@param pos { X: number, Y: number }
+---@param hs Hotspot
+local function DrawHotspot(pos, hs)
+	local x = pos.X + hs.X
+	local y = pos.Y + hs.Y
+	local circleColor = 2
+	local dotColor = 12
+	if hs.Triggered then
+		circleColor = 8
+		dotColor = 10
 	end
-	
+
 	-- Invert y for the API call
-	y = current_map.height - y
-	circ(x, y, 1, circ_col)
-	pset(x, y, dot_col)
+	y = Maps.Current.Height - y
+	circ(x, y, 1, circleColor)
+	pset(x, y, dotColor)
 end
 
 
-function tilemap_collider:draw_hotspots()
-	for _, hs in pairs(self.hotspots) do
-		draw_hotspot(self.pos, hs)
+---Draws all of this object's hotspots
+function TilemapCollider:DrawHotspots()
+	for _, hs in pairs(self.Hotspots) do
+		DrawHotspot(self.Pos, hs)
 	end
 end
 
 
-function tilemap_collider:draw()
-	if self.debug_draw_hotspots then
-		self:draw_hotspots()
+function TilemapCollider:Draw()
+	if self.DebugDrawHotspots then
+		self:DrawHotspots()
 	end
 end

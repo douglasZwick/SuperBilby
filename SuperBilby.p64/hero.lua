@@ -3,6 +3,7 @@ once "const.lua"
 once "maps.lua"
 once "log.lua"
 
+once "component.lua"
 once "body.lua"
 once "tilemap_collider.lua"
 once "mover.lua"
@@ -11,138 +12,147 @@ once "blink.lua"
 once "camera_controller.lua"
 
 
-hero = {
-	name = "hero",
-	pos = { x = 0, y = 0 },
-	gfx_offset = { x = -const.tile_half, y = const.tile_size },
-	
-	facing_l = false,
-	body_spr = 1,
-	eye_spr = 2,
-	blink_spr = 3,
-	dead_eye_spr = 4,
-	eye_x = 3,
-	eye_y = 0,
-	l_eye_shift = -6,
-	dead = false,
-	
-	components = {}
+---@class Hero
+---@field Name string
+---@field Pos { X: number, Y: number, }
+---@field GfxOffset { X: number, Y: number, }
+---@field FacingL boolean
+---@field BodySpr integer
+---@field BlinkSpr integer
+---@field DeadEyeSpr integer
+---@field EyeX number
+---@field EyeY number
+---@field EyeShiftL number
+---@field Dead boolean
+---@field Components Component[]
+---@field [string] Component
+Hero = {
+	Name = "Hero",
+	Pos = { X = 0, Y = 0 },
+	GfxOffset = { X = -Const.TILE_HALF, Y = Const.TILE_SIZE },
+
+	FacingL = false,
+	BodySpr = 1,
+	EyeSpr = 2,
+	BlinkSpr = 3,
+	DeadEyeSpr = 4,
+	EyeX = 3,
+	EyeY = 0,
+	EyeShiftL = -6,
+	Dead = false,
+
+	Components = {}
 }
 
 
-function hero:add(component)
-	component.owner = self
-	self[component.name] = component
-	table.insert(self.components, component)
-	
+---Adds the given component
+---@param component Component
+---@return Component
+function Hero:Add(component)
+	component.Owner = self
+	self[component.Name] = component
+	add(self.Components, component)
+
 	return component
 end
 
 
-function hero:init(x, y)
-	self.pos.x = x or 0
-	self.pos.y = y or 0
+---Initializes the hero by adding every component it should have,
+---and then calling all of their Init methods
+---@param x number
+---@param y number
+function Hero:Init(x, y)
+	self.Pos.X = x or 0
+	self.Pos.Y = y or 0
 
-	self:add(body.new())
-	self:add(tilemap_collider.new())
-	self:add(mover.new())
-	self:add(player_controller.new())
-	self:add(blink.new())
-	self:add(camera_controller.new())
-	
-	for _, component in ipairs(self.components) do
-		if type(component.init) == "function" then
-			component:init()
-		end
+	local body = self:Add(Body.New(self))  --[[@as Body]]
+	local tilemapCollider = self:Add(TilemapCollider.New(self))	 --[[@as TilemapCollider]]
+	local mover = self:Add(Mover.New(self, body, tilemapCollider))	--[[@as Mover]]
+	self:Add(PlayerController.New(self, mover))
+	self:Add(Blink.New(self))
+	self:Add(CameraController.New(self, body, mover))
+
+	for _, component in ipairs(self.Components) do
+		component:Init()
 	end
 end
 
 
-function hero:update()
-	for _, component in ipairs(self.components) do
-		if type(component.update) == "function" then
-			component:update()
-		end
+---Updates all the hero's components
+function Hero:Update()
+	for _, component in ipairs(self.Components) do
+		component:Update()
 	end
-	
-	for _, component in ipairs(self.components) do
-		if type(component.x_body_update) == "function" then
-			component:x_body_update()
-		end
+
+	for _, component in ipairs(self.Components) do
+		component:BodyXUpdate()
 	end
-	
-	for _, component in ipairs(self.components) do
-		if type(component.x_collision_update) == "function" then
-			component:x_collision_update()
-		end
+
+	for _, component in ipairs(self.Components) do
+		component:CollisionXUpdate()
 	end
-	
-	for _, component in ipairs(self.components) do
-		if type(component.y_body_update) == "function" then
-			component:y_body_update()
-		end
+
+	for _, component in ipairs(self.Components) do
+		component:BodyYUpdate()
 	end
-	
-	for _, component in ipairs(self.components) do
-		if type(component.y_collision_update) == "function" then
-			component:y_collision_update()
-		end
+
+	for _, component in ipairs(self.Components) do
+		component:CollisionYUpdate()
 	end
-	
-	for _, component in ipairs(self.components) do
-		if type(component.post_update) == "function" then
-			component:post_update()
-		end
+
+	for _, component in ipairs(self.Components) do
+		component:PostUpdate()
 	end
-	
-	for _, component in ipairs(self.components) do
-		if type(component.cleanup) == "function" then
-			component:cleanup()
-		end
+
+	for _, component in ipairs(self.Components) do
+		component:Cleanup()
 	end
 end
 
 
-function hero:draw(x, y)
-	local x = self.pos.x + self.gfx_offset.x + (x or 0)
-	local y = self.pos.y + self.gfx_offset.y + (y or 0)
-	
-	local body_spr = self.body_spr
-	
-	local eye_x = self.eye_x
-	local eye_y = self.eye_y
-	local eye_spr = self.dead_eye_spr
-	
-	if not self.dead then
-		eye_spr = self.eye_spr
-		
-		if self.blink.blinking then
-			eye_spr = self.blink_spr
+---Draws the hero and any visual components it may have
+---@param x number?
+---@param y number?
+function Hero:Draw(x, y)
+	x = self.Pos.X + self.GfxOffset.X + (x or 0)
+	y = self.Pos.Y + self.GfxOffset.Y + (y or 0)
+
+	local bodySpr = self.BodySpr
+
+	local eyeX = self.EyeX
+	local eyeY = self.EyeY
+	local eyeSpr = self.DeadEyeSpr
+
+	if not self.Dead then
+		eyeSpr = self.EyeSpr
+
+		if self.Blink.blinking then
+			eyeSpr = self.BlinkSpr
 		end
 	end
-	
-	if self.facing_l then
-		eye_x += self.l_eye_shift
+
+	if self.FacingL then
+		eyeX += self.EyeShiftL
 	end
-	
-	y = maps.current.height - y
-	
-	spr(body_spr, x, y)
-	spr(eye_spr, x + eye_x, y + eye_y)
-	
-	for _, component in pairs(self.components) do
-		if type(component.draw) == "function" then
-			component:draw()
-		end
+
+	y = Maps.Current.Height - y
+
+	spr(bodySpr, x, y)
+	spr(eyeSpr, x + eyeX, y + eyeY)
+
+	for _, component in pairs(self.Components) do
+		component:Draw()
 	end
 end
 
 
-function hero:face_left()
-	self.facing_l = true
+---Makes the hero face to the left
+function Hero:FaceLeft()
+	self.FacingL = true
 end
 
 
-function hero:face_right()
-	self.facing_l = false
+---Makes the hero face to the right
+function Hero:FaceRight()
+	self.FacingL = false
 end

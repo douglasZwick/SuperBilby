@@ -5,75 +5,120 @@ once "tiles.lua"
 once "camera.lua"
 
 
-maps = {
-	print_on_load = false,
+---@class ParallaxData
+---@field x number
+---@field y number
+---@field offset_x number
+---@field offset_y number
+
+---@class MapLayer
+---@field name string
+---@field bmp Userdata
+---@field plx ParallaxData
+---@field hidden boolean
+
+---@class LoadedMap
+---@field Name string
+---@field MainLayerIndex integer
+---@field Layers MapLayer[]
+---@field VisibleLayers MapLayer[]
+---@field Cols integer
+---@field Rows integer
+---@field Width integer
+---@field Height integer
+---@field StartCol integer
+---@field StartRow integer
+
+---@class Maps
+---@field PrintOnLoad boolean
+---@field Current LoadedMap
+Maps = {
+	PrintOnLoad = false,
+	Current = {
+		Name = "",
+		MainLayerIndex = -1,
+		Layers = {},
+		VisibleLayers = {},
+		Cols = -1,
+		Rows = -1,
+		Width = -1,
+		Height = -1,
+		StartCol = -1,
+		StartRow = -1,
+	},
 }
 
-map_data = {}
-map_data.__index = map_data
-function map_data.new(path, name)
-	name = name or "untitled_map"
+---@class MapData
+---@field path string
+---@field name string
+---@return MapData
+MapData = {}
+MapData.__index = MapData
+function MapData.New(path, name)
+	name = name or "UntitledMap"
 	
-	local inst = {
-		path = path,
-		name = name,
-	}
-	return setmetatable(inst, map_data)
+	local inst = setmetatable({}, MapData) --[[@as MapData]]
+	inst.path = path
+	inst.name = name
+
+	return inst
 end
 
 
-function maps.new(...)
-	local new_map = map_data.new(...)
-	table.insert(maps, new_map)
-	return new_map
+---Constructs a new MapData
+---@param path string
+---@param name string
+---@return MapData
+function Maps.New(path, name)
+	local newMap = MapData.New(path, name)
+	add(Maps, newMap)
+	return newMap
 end
 
 
-maps.current = {
-	name = "",
-	main_layer_index = -1,
-	layers = {},
-	visible_layers = {},
-	cols = -1,
-	rows = -1,
-	width = -1,
-	height = -1,
-	start_col = -1,
-	start_row = -1,
-}
+local mainPrefix = "main"
+local invisiblePrefix = "inv"
+local objPrefix = "obj"
 
-
-local main_prefix = "main"
-local invisible_prefix = "inv"
-local obj_prefix = "obj"
-
-local function is_main_layer(layer)
-	local prefix = layer.name:sub(1, #main_prefix):lower()
-	return prefix == main_prefix
+---Returns whether the given map layer is its map's main layer
+---@param layer MapLayer
+---@return boolean
+local function IsMainLayer(layer)
+	local prefix = layer.name:sub(1, #mainPrefix):lower()
+	return prefix == mainPrefix
 end
 
-local function is_visible_layer(layer)
-	local prefix = layer.name:sub(1, #invisible_prefix):lower()
-	return prefix != invisible_prefix and prefix != obj_prefix
+---Returns whether the given map layer should be visible in the game
+---@param layer MapLayer
+---@return boolean
+local function IsVisibleLayer(layer)
+	local prefix = layer.name:sub(1, #invisiblePrefix):lower()
+	return not layer.hidden and prefix != invisiblePrefix and prefix != objPrefix
 end
 
-local function is_obj_layer(layer)
-	local prefix = layer.name:sub(1, #obj_prefix):lower()
-	return prefix == obj_prefix
+---Returns whether the given map layer is an object layer
+---@param layer MapLayer
+---@return boolean
+local function IsObjLayer(layer)
+	local prefix = layer.name:sub(1, #objPrefix):lower()
+	return prefix == objPrefix
 end
 
 
-local function find_start_col_row()
-	for k, layer in ipairs(maps.current.layers) do
-		if is_obj_layer(layer) then
+---Finds and returns the column and row indices of the current map's Start tile
+---@return integer
+---@return integer
+local function FindStartColRow()
+	for k, layer in ipairs(Maps.Current.Layers) do
+		if IsObjLayer(layer) then
 			local data = layer.bmp
 			local cols, rows = data:width(), data:height()
 			
 			for row = 0, rows - 1 do
 				for col = 0, cols - 1 do
-					local tile_id = data:get(col, row)
+					local tileId = data:get(col, row)	--[[@as integer]]
 					
-					if tile_types[tile_id] == "start" then
+					if TileTypes[tileId] == "start" then
 						return col, row
 					end
 				end
@@ -84,28 +129,30 @@ local function find_start_col_row()
 	return 0, 0
 end
 
-local parallax_token = "plx "
-local function set_layer_metadata_from_name(layer)
-	local plx_x, plx_y = 1, 1
-	local plx_offset_x, plx_offset_y = 0, 0
-	local start_i, end_i = layer.name:find(parallax_token)
-	if start_i then
-		local end_str = sub(layer.name, end_i + 1)
-		if end_str then
-			local parts = split(end_str, " ", true)
-			local part_count = #parts
-			if part_count >= 2 then
+local parallaxToken = "plx "
+---Adds metadata to the given MapLayer by extracting it from the layer's name
+---@param layer MapLayer
+local function SetLayerMetadataFromName(layer)
+	local x, y = 1, 1
+	local offsetX, offsetY = 0, 0
+	local startIndex, endIndex = layer.name:find(parallaxToken)
+	if startIndex then
+		local endStr = sub(layer.name, endIndex + 1)
+		if endStr then
+			local parts = split(endStr, " ", true)
+			local partCount = #parts
+			if partCount >= 2 then
 				local p1 = parts[1]
 				local p2 = parts[2]
 				if type(p1) == "number" and type(p2) == "number" then
-					plx_x, plx_y = p1, p2
+					x, y = p1, p2
 				end
 				
-				if part_count >= 4 then
+				if partCount >= 4 then
 					local p3 = parts[3]
 					local p4 = parts[4]
 					if type(p3) == "number" and type(p4) == "number" then
-						plx_offset_x, plx_offset_y = p3, p4
+						offsetX, offsetY = p3, p4
 					end
 				end
 			end
@@ -113,159 +160,229 @@ local function set_layer_metadata_from_name(layer)
 	end
 	
 	layer.plx = {
-		x = plx_x, y = plx_y,
-		offset_x = plx_offset_x, offset_y = plx_offset_y
+		x = x,
+		y = y,
+		offset_x = offsetX,
+		offset_y = offsetY
 	}
 end
 
 
-function maps.load(map_data)
-	local name = map_data.name
-	local path = assert(map_data.path,
-		"Missing required parameter")
+---Loads the given MapData so that it's the new Maps.Current
+---@param mapData MapData
+function Maps.Load(mapData)
+	local name = mapData.name
+	local path = assert(mapData.path,
+		"Missing MapData path")
+	assert(#path > 0,
+    "Invalid MapData path")
 	
-	maps.current.name = name
-	local ud = fetch(path)
-	maps.current.layers = ud
-	maps.current.visible_layers = {}
-	local main_layer_index = nil
-	for index, layer in ipairs(ud) do
-		if is_visible_layer(layer) then
-			table.insert(maps.current.visible_layers, layer)
+	Maps.Current.Name = name
+	local layers = fetch(path)
+	Maps.Current.Layers = layers
+	Maps.Current.VisibleLayers = {}
+	local mainLayerIndex = nil
+	for index, layer in ipairs(layers) do
+		if IsVisibleLayer(layer) then
+			table.insert(Maps.Current.VisibleLayers, layer)
 		end
 		
-		if is_main_layer(layer) then
-			assert(main_layer_index == nil,
+		if IsMainLayer(layer) then
+			assert(mainLayerIndex == nil,
 				"Too many main layers! Mark exactly one as main")
-			main_layer_index = index
+			mainLayerIndex = index
 		end
 		
-		set_layer_metadata_from_name(layer)
+		SetLayerMetadataFromName(layer)
 	end
-	assert(main_layer_index,
+	assert(mainLayerIndex,
 		"No main layer found! Exactly one layer name must begin with 'main'")
 	
-	local bmp = ud[main_layer_index].bmp
-	maps.current.cols = bmp:width()
-	maps.current.rows = bmp:height()
-	maps.current.width = const.tile_size * maps.current.cols
-	maps.current.height = const.tile_size * maps.current.rows
-	maps.current.main_layer_index = main_layer_index
+	local bmp = layers[mainLayerIndex].bmp
+	Maps.Current.Cols = bmp:width()   --[[@as integer]]
+	Maps.Current.Rows = bmp:height()	--[[@as integer]]
+	Maps.Current.Width = Const.TILE_SIZE * Maps.Current.Cols
+	Maps.Current.Height = Const.TILE_SIZE * Maps.Current.Rows
+	Maps.Current.MainLayerIndex = mainLayerIndex
 	
-	local start_col, start_row = find_start_col_row()
-	maps.current.start_col = start_col
-	maps.current.start_row = start_row
+	local startCol, startRow = FindStartColRow()
+	Maps.Current.StartCol = startCol
+	Maps.Current.StartRow = startRow
 	
-	if (not maps.print_on_load) return
+	if not Maps.PrintOnLoad then return end
 	
-	dbug.log("Loaded map:")
-	print_table(maps.current)
+	Debug.Log("Loaded map:")
+	PrintTable(Maps.Current)
 end
 
 
-local function draw_layer(layer_index, include_invisible)
-	local layers = maps.current.visible_layers
-	if include_invisible then
-		layers = maps.current.layers
+---Draws the current map's layer by the given index, even if it's invisible (if that flag is passed)
+---@param layerIndex integer
+---@param includeInvisible boolean?
+local function DrawLayer(layerIndex, includeInvisible)
+	local layers = Maps.Current.VisibleLayers
+	if includeInvisible then
+		layers = Maps.Current.Layers
 	end
-		
-	map(layers[layer_index].bmp)
+	
+	local bmp = layers[layerIndex].bmp --[[@as userdata]]
+	local plx = layers[layerIndex].plx
+	Cam:PreDraw(plx)
+	map(bmp)
 end
 
 
-local function draw_all_layers(include_invisible)
-	local layers = maps.current.visible_layers
-	if include_invisible then
-		layers = maps.current.layers
+---Draws all the current map's layers, even the invisible ones (if that flag is passed)
+---@param includeInvisible boolean?
+local function DrawAllLayers(includeInvisible)
+	local layers = Maps.Current.VisibleLayers
+	if includeInvisible then
+		layers = Maps.Current.Layers
 	end
 	
+	-- I don't wanna just call DrawLayer in this loop, because this function and that one both filter
+	--   by visibility, so it would be redundant
 	for i = #layers, 1, -1 do
-		local bmp = layers[i].bmp
+		local bmp = layers[i].bmp	--[[@as userdata]]
 		local plx = layers[i].plx
-		cam:pre_draw(plx)
+		Cam:PreDraw(plx)
 		map(bmp)
 	end
 end
 
 
-function maps.draw(layer_index)
-	if layer_index == nil then
-		draw_all_layers(false)
+---Draws the current map's layer by the given index
+---@param layerIndex integer?
+function Maps.Draw(layerIndex)
+	if layerIndex == nil then
+		DrawAllLayers(false)
 	else
-		draw_layer(layer_index, false)
+		DrawLayer(layerIndex, false)
 	end
 end
 
 
-function maps.draw_include_invisible(layer_index)
-	if layer_index == nil then
-		draw_all_layers(true)
+---Draws all the current map's layers, even the invisible ones
+---@param layerIndex integer?
+function Maps.DrawIncludeInvisible(layerIndex)
+	if layerIndex == nil then
+		DrawAllLayers(true)
 	else
-		draw_layer(layer_index, true)
+		DrawLayer(layerIndex, true)
 	end
 end
 
 
-function world_to_native_tile_indices(world_x, world_y)
-	local col = world_x // const.tile_size
-	local row = maps.current.rows - 1 - world_y // const.tile_size
+---Converts world XY to the Y-down (col, row) indices of the tile that contains that point
+---@param worldX number
+---@param worldY number
+---@return integer
+---@return integer
+function WorldToNativeTileIndices(worldX, worldY)
+	local col = worldX // Const.TILE_SIZE
+	local row = Maps.Current.Rows - 1 - worldY // Const.TILE_SIZE
 	
 	return col, row
 end
 
-function native_tile_indices_to_world(col, row, offset_x, offset_y)
-	offset_x = offset_x or 0
-	offset_y = offset_y or 0
+
+---Converts Y-down (col, row) indices of a tile to the world coords of that tile. Measured from the
+---bottom-left corner of the tile, but can optionally be further offset by (offsetX, offsetY)
+---relative to that corner
+---@param col integer
+---@param row integer
+---@param offsetX number?
+---@param offsetY number?
+---@return number
+---@return number
+function NativeTileIndicesToWorld(col, row, offsetX, offsetY)
+	offsetX = offsetX or 0
+	offsetY = offsetY or 0
 	
-	local x = col * const.tile_size + offset_x
-	local y = maps.current.height - (row * const.tile_size + offset_y)
+	local x = col * Const.TILE_SIZE + offsetX
+	local y = Maps.Current.Height - (row * Const.TILE_SIZE + offsetY)
 	
 	return x, y
 end
+-- TODO:
+--   Confirm that this does, in fact, measure from the bottom left
 
 
-function world_mget(world_x, world_y, layer_index)
-	layer_index = layer_index or maps.current.main_layer_index
+---Gets the type index of the tile that contains the given world point. If layerIndex is given,
+---then it gets the tile from that layer; otherwise, it uses the current map's main layer
+---@param worldX number
+---@param worldY number
+---@param layerIndex integer?
+---@return integer
+function WorldMGet(worldX, worldY, layerIndex)
+	layerIndex = layerIndex or Maps.Current.MainLayerIndex
 	
-	local col, row = world_to_native_tile_indices(world_x, world_y)
-	local layer = maps.current.layers[layer_index]
+	local col, row = WorldToNativeTileIndices(worldX, worldY)
+	local layer = Maps.Current.Layers[layerIndex]
 	
 	return layer.bmp:get(col, row)
 end
 
 
-function get_world_start_pos()
-	local col, row = maps.current.start_col, maps.current.start_row
-	local x, y = native_tile_indices_to_world(col, row)
-	return x + const.tile_half, y - const.tile_size
+---Gets the world space starting (x, y) world position
+---@return number
+---@return number
+function GetWorldStartPos()
+	local col, row = Maps.Current.StartCol, Maps.Current.StartRow
+	local x, y = NativeTileIndicesToWorld(col, row)
+	return x + Const.TILE_HALF, y - Const.TILE_SIZE
 end
 
 
-function get_col_world_l(col)
-	return col * const.tile_size
+---Gets the world-space X coordinate of the left edge of the given column index
+---@param col integer
+---@return number
+function GetColWorldL(col)
+	return col * Const.TILE_SIZE
 end
-function get_col_world_r(col)
-	return (col + 1) * const.tile_size
+---Gets the world-space X coordinate of the right edge of the given column index
+---@param col integer
+---@return number
+function GetColWorldR(col)
+	return (col + 1) * Const.TILE_SIZE
 end
-function get_row_world_b(row)
-	return row * const.tile_size
+---Gets the world-space Y coordinate of the bottom edge of the given row index
+---@param row integer
+---@return number
+function GetRowWorldB(row)
+	return row * Const.TILE_SIZE
 end
-function get_row_world_t(row)
-	return (row + 1) * const.tile_size
+---Gets the world-space Y coordinate of the top edge of the given row index
+---@param row integer
+---@return number
+function GetRowWorldT(row)
+	return (row + 1) * Const.TILE_SIZE
 end
-function get_col_world_l_from_world_x(world_x)
-	local col = world_x // const.tile_size
-	return get_col_world_l(col)
+---Gets the world-space X coordinate of the left edge of the column containing the given world X
+---@param worldX number
+---@return number
+function GetColWorldLFromWorldX(worldX)
+	local col = worldX // Const.TILE_SIZE
+	return GetColWorldL(col)
 end
-function get_col_world_r_from_world_x(world_x)
-	local col = world_x // const.tile_size
-	return get_col_world_r(col)
+---Gets the world-space X coordinate of the right edge of the column containing the given world X
+---@param worldX number
+---@return number
+function GetColWorldRFromWorldX(worldX)
+	local col = worldX // Const.TILE_SIZE
+	return GetColWorldR(col)
 end
-function get_row_world_t_from_world_y(world_y)
-	local row = world_y // const.tile_size
-	return get_row_world_t(row)
+---Gets the world-space Y coordinate of the top edge of the column containing the given world Y
+---@param worldY number
+---@return number
+function GetRowWorldTFromWorldY(worldY)
+	local row = worldY // Const.TILE_SIZE
+	return GetRowWorldT(row)
 end
-function get_row_world_b_from_world_y(world_y)
-	local row = world_y // const.tile_size
-	return get_row_world_b(row)
+---Gets the world-space Y coordinate of the bottom edge of the column containing the given world Y
+---@param worldY number
+---@return number
+function GetRowWorldBFromWorldY(worldY)
+	local row = worldY // Const.TILE_SIZE
+	return GetRowWorldB(row)
 end

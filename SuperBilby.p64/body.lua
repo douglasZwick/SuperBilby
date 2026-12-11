@@ -1,70 +1,87 @@
 --[[pod_format="raw",created="2026-12-03 17:40:06",modified="2026-12-06 02:25:28",revision=25]]
-body = {
-	name = "body",
-}
-body.__index = body
-function body.new()
-	local inst = {
-		vel = { x = 0, y = 0},
-		gravity = -6.0 / 16.0,
-		terminal_vel = -7.5,
-	}
-	return setmetatable(inst, body)
-end
+once "component.lua"
 
 
-function body:get_vel() return self.vel end
-function body:get_x() return self.vel.x end
-function body:get_y() return self.vel.y end
-function body:set_vel(vel)
-	self.vel.x = vel.x
-	self.vel.y = vel.y
-end
-function body:add_vel(vel)
-	self.vel.x += vel.x
-	self.vel.y += vel.y
-end
-function body:set_x(x)
-	self.vel.x = x
-end
-function body:set_y(y)
-	self.vel.y = y
-end
-function body:add_x(x)
-	self.vel.x += x
-end
-function body:add_y(y)
-	self.vel.y += y
-end
+---@class Body : Component
+---@field Vel { X: number, Y: number }
+---@field Gravity number
+---@field TerminalVel number
+--- Pos is an alias of Owner.Pos. It's not a copy
+---@field Pos { X: number, Y: number }
+Body = {}
+Body.__index = Body
+setmetatable(Body, Component)
 
+---Constructs a new Body component
+---@param owner Hero
+---@return Body
+function Body.New(owner)
+	local inst = Component.New("Body", owner)
+	inst = setmetatable(inst, Body)	--[[@as Body]]
+	
+	inst.Vel = { X = 0, Y = 0 }	-- pixels per 60 Hz frame
+	inst.Gravity = -6.0 / 16.0	-- pixels per frame per frame
+	inst.TerminalVel = -7.5			-- pixels per frame
 
-function body:init()
 	-- Intentionally an alias of the owner's position, NOT a copy!
-	self.pos = self.owner.pos
+	inst.Pos = owner.Pos
+
+	return inst
 end
 
 
-function body:x_body_update()
-	self:x_integrate()
+function Body:GetVel() return self.Vel end
+function Body:GetX() return self.Vel.X end
+function Body:GetY() return self.Vel.Y end
+---@param vel { X: number, Y: number }
+function Body:SetVel(vel)
+	self.Vel.X = vel.X
+	self.Vel.Y = vel.Y
+end
+---@param vel { X: number, Y: number }
+function Body:AddVel(vel)
+	self.Vel.X += vel.X
+	self.Vel.Y += vel.Y
+end
+---@param x number
+function Body:SetX(x)
+	self.Vel.X = x
+end
+---@param y number
+function Body:SetY(y)
+	self.Vel.Y = y
+end
+---@param x number
+function Body:AddX(x)
+	self.Vel.X += x
+end
+---@param y number
+function Body:AddY(y)
+	self.Vel.Y += y
 end
 
 
-function body:y_body_update()
-	self:handle_gravity()
-	self:y_integrate()
+function Body:BodyXUpdate()
+	self:IntegrateX()
 end
 
 
-function body:handle_gravity()
-	self.vel.y = max(self.vel.y + self.gravity, self.terminal_vel)
+function Body:BodyYUpdate()
+	self:HandleGravity()
+	self:IntegrateY()
 end
 
 
-function body:x_integrate()
-	self.pos.x += self.vel.x
+function Body:HandleGravity()
+	self.Vel.Y = max(self.Vel.Y + self.Gravity, self.TerminalVel)
 end
 
 
-function body:y_integrate()
-	self.pos.y += self.vel.y
+function Body:IntegrateX()
+	self.Pos.X += self.Vel.X
+end
+
+
+function Body:IntegrateY()
+	self.Pos.Y += self.Vel.Y
 end

@@ -1,56 +1,71 @@
 --[[pod_format="raw",created="2026-12-02 17:43:32",modified="2026-12-04 20:39:18",revision=12]]
-blink = {
-	name = "blink",
-}
-blink.__index = blink
-function blink.new()
-	local inst = {
-		blinking = false,
-		timer = 0, 			-- 60 fps frames
-		delay = 0,
-		delay_lo = 120,		-- frames
-		delay_hi = 300,		-- frames
-		duration = 5,		-- frames
-	}
-	return setmetatable(inst, blink)
+once "component.lua"
+
+
+---@class Blink : Component
+---@field Blinking boolean
+---@field Timer integer
+---@field Delay integer
+---@field DelayMin integer
+---@field DelayMax integer
+---@field Duration integer
+Blink = {}
+Blink.__index = Blink
+setmetatable(Blink, Component)
+
+---Constructs a new Blink component
+---@param owner Hero
+---@return Blink
+function Blink.New(owner)
+	local inst = Component.New("Blink", owner)
+	inst = setmetatable(inst, Blink)	--[[@as Blink]]
+	
+	inst.Blinking = false
+	inst.Timer = 0				-- 60 Hz frames
+	inst.Delay = 0				-- frames
+	inst.DelayMin = 120		-- frames
+	inst.DelayMax = 300		-- frames
+	inst.Duration = 5			-- frames
+	
+	return inst
 end
 
 
-function blink:init()
-	self.delay = self:get_delay()
+function Blink:Init()
+	self.Delay = self:GetDelay()
 end
 
 
-function blink:get_delay()
-	local hi = self.delay_hi
-	local lo = self.delay_lo
+function Blink:GetDelay()
+	local hi = self.DelayMin
+	local lo = self.DelayMax
 	return (hi - lo) * rnd() + lo
 end
 
 
-function blink:update()
-	self.timer += 1
+function Blink:Update()
+	self.Timer += 1
 	
-	if self.blinking then
-		if self.timer >= self.duration then
-			self:end_blinking()
+	if self.Blinking then
+		if self.Timer >= self.Duration then
+			self:EndBlinking()
 		end
 	else
-		if self.timer >= self.delay then
-			self:begin_blinking()
+		if self.Timer >= self.Delay then
+			self:BeginBlinking()
 		end
 	end
 end
 
 
-function blink:begin_blinking()
-	self.timer = 0
-	self.blinking = true
+function Blink:BeginBlinking()
+	self.Timer = 0
+	self.Blinking = true
 end
 
 
-function blink:end_blinking()
-	self.timer = 0
-	self.blinking = false
-	self:init()
+function Blink:EndBlinking()
+	self.Timer = 0
+	self.Blinking = false
+	self:Init()
 end

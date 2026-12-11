@@ -11,80 +11,80 @@ main = {
 }
 
 local paused = false
-local should_step = false
-local pause_btn = 12
-local step_btn = 13
+local shouldStep = false
+local pauseBtn = 12
+local stepBtn = 13
 
 
-local function pause()
+local function Pause()
 	paused = true
 end
 
 
-local function unpause()
+local function Unpause()
 	paused = false
 end
 
 
-local function toggle_pause()
+local function TogglePause()
 	if paused then
-		unpause()
+		Unpause()
 	else
-		pause()
+		Pause()
 	end
 end
 
 
-local function step()
-	should_step = true
-	pause()
+local function Step()
+	shouldStep = true
+	Pause()
 end
 
 
 function _init()
 	window()
-	dbug.log("Starting up")
+	Debug.Log("Starting up")
 	
-	local main_map = maps.new("map/0.map", "Main", 2)
+	local mainMap = Maps.New("map/0.map", "Main")
 
-	maps.load(main_map)
+	Maps.Load(mainMap)
 	
-	cam:init()
+	Cam:Init()
 	
-	local hero_x, hero_y = get_world_start_pos()
-	hero:init(hero_x, hero_y)
-	cam:set(cam.half.x, cam.half.y)
+	local heroX, heroY = GetWorldStartPos()
+	Hero:Init(heroX, heroY)
+	Cam:Set(Cam.Half.X, Cam.Half.Y)
 end
 
 
 function _update()
-	if btnp(pause_btn) then
-		toggle_pause()
+	if btnp(pauseBtn) then
+		TogglePause()
 	end
-	if btnp(step_btn) then
-		step()
+	if btnp(stepBtn) then
+		Step()
 	end
-	if paused and not should_step then
+	if paused and not shouldStep then
 		return
 	end
 	
 	cls(3)
 	
-	hero:update()
+	Hero:Update()
 	
 	main.frame += 1
 end
 
 
 function _draw()
-	if paused and not should_step then
+	if paused and not shouldStep then
 		return
 	end
 	
-	cam:pre_draw()
+	Cam:PreDraw()
 	
-	maps.draw()
-	hero:draw()
+	Maps.Draw()
+	Hero:Draw()
 	
-	should_step = false
+	shouldStep = false
 end
