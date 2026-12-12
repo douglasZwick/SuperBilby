@@ -52,6 +52,10 @@ function Cam:PreDraw(plx)
 end
 
 
+function Cam:GetX() return self.Pos.X end
+function Cam:GetY() return self.Pos.Y end
+function Cam:GetXY() return self.Pos.X, self.Pos.Y end
+
 ---Sets the camera's X position
 ---@param x number
 function Cam:SetX(x)

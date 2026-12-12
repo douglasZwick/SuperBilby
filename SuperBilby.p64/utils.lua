@@ -23,8 +23,23 @@ end
 ---@generic T
 ---@param from T
 ---@param to T
----@param interpolant number
+---@param t number
 ---@return T
-function Lerp(from, to, interpolant)
-	return from + (to - from) * interpolant
+function Lerp(from, to, t)
+	return from + (to - from) * t
+end
+
+
+---Smooth interpolation from one value to another
+---@generic T
+---@param from T
+---@param to T
+---@param t number
+---@return T
+function Smoothstep(from, to, t)
+	if t < 0 then return from end
+	if t > 1 then return to end
+	local tSq = t * t
+	local curved = 3 * tSq - 2 * t * tSq
+	return Lerp(from, to, curved)
 end

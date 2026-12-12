@@ -14,8 +14,8 @@ once "camera.lua"
 ---@class MapLayer
 ---@field name string
 ---@field bmp Userdata
----@field plx ParallaxData
 ---@field hidden boolean
+---@field plx ParallaxData
 
 ---@class LoadedMap
 ---@field Name string
@@ -178,13 +178,15 @@ function Maps.Load(mapData)
     "Invalid MapData path")
 	
 	Maps.Current.Name = name
+	---@type MapLayer[]
 	local layers = fetch(path)
 	Maps.Current.Layers = layers
 	Maps.Current.VisibleLayers = {}
+	---@type integer | nil
 	local mainLayerIndex = nil
 	for index, layer in ipairs(layers) do
 		if IsVisibleLayer(layer) then
-			table.insert(Maps.Current.VisibleLayers, layer)
+			add(Maps.Current.VisibleLayers, layer)
 		end
 		
 		if IsMainLayer(layer) then
