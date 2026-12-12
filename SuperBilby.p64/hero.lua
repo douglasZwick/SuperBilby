@@ -126,7 +126,7 @@ function Hero:Draw(x, y)
 	if not self.Dead then
 		eyeSpr = self.EyeSpr
 
-		if self.Blink.blinking then
+		if self.Blink.Blinking then
 			eyeSpr = self.BlinkSpr
 		end
 	end

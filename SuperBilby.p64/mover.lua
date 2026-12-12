@@ -6,22 +6,6 @@ once "utils.lua"
 
 
 ---@class Mover : Component
----@field SpeedMax number
----@field Accel number
----@field Decel number
----@field MinJumpSpeed number
----@field MaxJumpSpeed number
----@field RisingSpeed number
----@field InitialRisingSpeed number
----@field RisingDecel number
----@field Grounded boolean
----@field PrevGrounded boolean
----@field Rising boolean
----@field CoyoteDuration integer
----@field CoyoteTimer integer
---- Dependencies
----@field Body Body
----@field TilemapCollider TilemapCollider
 Mover = {}
 Mover.__index = Mover
 setmetatable(Mover, Component)
@@ -32,8 +16,9 @@ setmetatable(Mover, Component)
 ---@param tilemapCollider TilemapCollider
 ---@return Mover
 function Mover.New(owner, body, tilemapCollider)
-	local inst = Component.New("Mover", owner)
-	inst = setmetatable(inst, Mover)	--[[@as Mover]]
+	local base = Component.New("Mover", owner)
+	---@class Mover
+	inst = setmetatable(base, Mover)
 
 	inst.SpeedMax = 3
 	inst.Accel = 2.0 / 16.0
@@ -48,9 +33,13 @@ function Mover.New(owner, body, tilemapCollider)
 	inst.Rising = false
 	inst.CoyoteDuration = 4 -- time in frames
 	inst.CoyoteTimer = 0
+	inst.TrackingTargetPos = { X = owner.Pos.X, Y = owner.Pos.Y }
+	inst.LastGroundedY = 1/0
 
 	inst.Body = body
 	inst.TilemapCollider = tilemapCollider
+
+	inst.Pos = owner.Pos
 	
 	return inst
 end
@@ -67,6 +56,7 @@ function Mover:Move(input_x, jump_requested, jump_held)
 	self:HandleMovement(input_x)
 	self:HandleJumping(jump_requested)
 	self:HandleRising(jump_held)
+	self:UpdateTracking()
 	self:UpdateCoyoteTimer()
 end
 
@@ -167,6 +157,7 @@ function Mover:Jump()
 	self.Body:SetY(jump_speed)
 	self.Grounded = false
 	self:BeginRising()
+	self:UpdateYTracking()
 	-- End the coyote timer, just in case it's running, by setting its value to
 	--   one more than its duration, just to be safe
 	self.CoyoteTimer = self.CoyoteDuration + 1
@@ -201,6 +192,32 @@ end
 ---Ends the Rising state
 function Mover:EndRising()
 	self.Rising = false
+end
+
+
+function Mover:UpdateTracking()
+	self:UpdateXTracking()
+	
+	local posY = self.Pos.Y
+
+	if self.Grounded then
+		self.LastGroundedY = posY
+		self:UpdateYTracking()
+	else
+		if posY < self.LastGroundedY then
+			self:UpdateYTracking()
+		end
+	end
+end
+
+
+function Mover:UpdateXTracking()
+	self.TrackingTargetPos.X = self.Pos.X
+end
+
+
+function Mover:UpdateYTracking()
+	self.TrackingTargetPos.Y = self.Pos.Y
 end
 
 

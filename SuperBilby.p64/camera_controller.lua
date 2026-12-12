@@ -37,15 +37,15 @@ function CameraController.New(owner, body, mover)
 	inst.Body = body
 	inst.Mover = mover
 
-	inst.Pos = owner.Pos
+	inst.TrackingTargetPos = mover.TrackingTargetPos
 
 	return inst
 end
 
 
 function CameraController:Init()
-	local focusWorldX = self.Focus.X + self.Pos.X
-	local focusWorldY = self.Focus.Y + self.Pos.Y
+	local focusWorldX = self.Focus.X + self.TrackingTargetPos.X
+	local focusWorldY = self.Focus.Y + self.TrackingTargetPos.Y
 	self.PrevCameraPos.X = focusWorldX
 	self.PrevCameraPos.Y = focusWorldY
 	Cam:SetBounded(focusWorldX, focusWorldY)
@@ -53,11 +53,6 @@ end
 
 
 function CameraController:PostUpdate()
-	-- local velX = self.Body:GetX()
-	-- local maxVelX = self.Mover.SpeedMax
-	-- local normalizedVelX = velX / maxVelX
-	-- self.Focus.X = self.FullFocus.X * normalizedVelX
-
 	local facingL = self.Owner.FacingL
 	if facingL != self.PrevFacingL then
 		self:BeginFocusMove(facingL)
@@ -73,25 +68,32 @@ function CameraController:PostUpdate()
 		end
 	end
 
-	local prevX, prevY = self.PrevCameraPos.X, self.PrevCameraPos.Y
-	local focusWorldX = self.Focus.X + self.Pos.X
-	local focusWorldY = self.Focus.Y + self.Pos.Y
-	local camX = Lerp(prevX, focusWorldX, self.Tightness)
-	local camY = Lerp(prevY, focusWorldY, self.Tightness)
-	Cam:SetBounded(camX, camY)
-
+	self:TrackX()
+	self:TrackY()
+	
 	self.PrevCameraPos.X, self.PrevCameraPos.Y = Cam:GetXY()
 	self.PrevFacingL = facingL
 end
 
 
 function CameraController:TrackX()
-	Cam:SetXBounded(self.Pos.X)
+	-- local velX = self.Body:GetX()
+	-- local maxVelX = self.Mover.SpeedMax
+	-- local normalizedVelX = velX / maxVelX
+	-- self.Focus.X = self.FullFocus.X * normalizedVelX
+
+	local prevX = self.PrevCameraPos.X
+	local focusWorldX = self.Focus.X + self.TrackingTargetPos.X
+	local camX = Lerp(prevX, focusWorldX, self.Tightness)
+	Cam:SetXBounded(camX)
 end
 
 
 function CameraController:TrackY()
-	Cam:SetYBounded(self.Pos.Y)
+	local prevY = self.PrevCameraPos.Y
+	local focusWorldY = self.Focus.Y + self.TrackingTargetPos.Y
+	local camY = Lerp(prevY, focusWorldY, self.Tightness)
+	Cam:SetYBounded(camY)
 end
 
 
