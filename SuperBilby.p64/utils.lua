@@ -1,4 +1,3 @@
---[[pod_format="raw",created="2026-12-07 20:16:40",modified="2026-12-08 04:29:16",revision=6]]
 ---Pretty-prints the given table, optionally indented by the given depth
 ---@param tbl table
 ---@param depth integer?
@@ -42,4 +41,9 @@ function Smoothstep(from, to, t)
 	local tSq = t * t
 	local curved = 3 * tSq - 2 * t * tSq
 	return Lerp(from, to, curved)
+end
+
+
+function USERDATA.__concat(a, b)
+	return tostring(a) .. tostring(b)
 end

@@ -1,24 +1,21 @@
---[[pod_format="raw",created="2026-12-02 19:37:41",modified="2026-12-08 08:21:20",revision=164]]
-once "component.lua"
-once "body.lua"
-once "tilemap_collider.lua"
-once "utils.lua"
-
-
 ---@class Mover : Component
 Mover = {}
 Mover.__index = Mover
 setmetatable(Mover, Component)
 
 ---Constructs a new Mover component
----@param owner Hero
+---@param owner Cog
 ---@param body Body
 ---@param tilemapCollider TilemapCollider
 ---@return Mover
 function Mover.New(owner, body, tilemapCollider)
 	local base = Component.New("Mover", owner)
 	---@class Mover
-	inst = setmetatable(base, Mover)
+	local inst = setmetatable(base, Mover)
+	-- Dependencies
+
+	inst.Body = body
+	inst.TilemapCollider = tilemapCollider
 
 	inst.SpeedMax = 3
 	inst.Accel = 2.0 / 16.0
@@ -33,13 +30,8 @@ function Mover.New(owner, body, tilemapCollider)
 	inst.Rising = false
 	inst.CoyoteDuration = 4 -- time in frames
 	inst.CoyoteTimer = 0
-	inst.TrackingTargetPos = { X = owner.Pos.X, Y = owner.Pos.Y }
-	inst.LastGroundedY = 1/0
-
-	inst.Body = body
-	inst.TilemapCollider = tilemapCollider
-
-	inst.Pos = owner.Pos
+	inst.TrackingTargetPos = vec(owner.Pos.x, owner.Pos.y) -- Pos tracked by CameraController
+	inst.LastGroundedY = 1/0	-- Most recent world Y coordinate at which this character was grounded
 	
 	return inst
 end
@@ -90,44 +82,44 @@ end
 
 
 ---Processes any controller input for movement (not jumping, handled separately)
----@param input_x number
-function Mover:HandleMovement(input_x)
-	local vel_x = self.Body:GetX()
+---@param inputX number
+function Mover:HandleMovement(inputX)
+	local velX = self.Body:GetX()
 
 	-- Decay x velocity toward 0 if there's no controller input
-	if input_x == 0 then
+	if inputX == 0 then
 		-- Use max and min appropriately to clamp x velocity at 0
-		if vel_x >= 0 then
-			vel_x = max(0, vel_x - self.Decel)
+		if velX >= 0 then
+			velX = max(0, velX - self.Decel)
 		else -- self.vel.x < 0
-			vel_x = min(0, vel_x + self.Decel)
+			velX = min(0, velX + self.Decel)
 		end
 	-- Otherwise, use the 1D dot product to check input alignment with velocity
-	elseif input_x * vel_x < 0 then
+	elseif inputX * velX < 0 then
 		-- Should NOT clamp, since the controller is actively trying to turn around
-		if vel_x >= 0 then
-			vel_x -= self.Decel
+		if velX >= 0 then
+			velX -= self.Decel
 		else -- self.vel.x < 0
-			vel_x += self.Decel
+			velX += self.Decel
 		end
 	end
 
 	-- Integrate acceleration onto x velocity...
-	vel_x += input_x * self.Accel
+	velX += inputX * self.Accel
 	-- ...then clamp x velocity to be -speed_max <= vel_x <= speed_max
 	local hi = self.SpeedMax
 	local lo = -hi
-	vel_x = mid(lo, vel_x, hi)
+	velX = mid(lo, velX, hi)
 
 	-- Finally, apply x velocity to the body
-	self.Body:SetX(vel_x)
+	self.Body:SetX(velX)
 end
 
 
 ---Processes any controller input for beginning a jump (not maintaining, handled separately)
----@param jump_requested boolean
-function Mover:HandleJumping(jump_requested)
-	if jump_requested then
+---@param jumpRequested boolean
+function Mover:HandleJumping(jumpRequested)
+	if jumpRequested then
 		self:AttemptJump() end
 end
 
@@ -149,12 +141,12 @@ end
 
 ---Begins a new jump
 function Mover:Jump()
-	local x_speed = abs(self.Body:GetX())
-	local speed_frac = x_speed / self.SpeedMax
+	local xSpeed = abs(self.Body:GetX())
+	local speedFrac = xSpeed / self.SpeedMax
 	local lo = self.MinJumpSpeed
 	local hi = self.MaxJumpSpeed
-	local jump_speed = Lerp(lo, hi, speed_frac)
-	self.Body:SetY(jump_speed)
+	local jumpSpeed = Lerp(lo, hi, speedFrac)
+	self.Body:SetY(jumpSpeed)
 	self.Grounded = false
 	self:BeginRising()
 	self:UpdateYTracking()
@@ -172,10 +164,10 @@ end
 
 
 ---Processes any controller input for maintaining a jump that's already started
----@param jump_held boolean
-function Mover:HandleRising(jump_held)
+---@param jumpHeld boolean
+function Mover:HandleRising(jumpHeld)
 	if self.Rising then
-		if self.Body:GetY() <= 0 or not jump_held then
+		if self.Body:GetY() <= 0 or not jumpHeld then
 			self:EndRising()
 			return
 		end
@@ -198,7 +190,7 @@ end
 function Mover:UpdateTracking()
 	self:UpdateXTracking()
 	
-	local posY = self.Pos.Y
+	local posY = self.Owner.Pos.y
 
 	if self.Grounded then
 		self.LastGroundedY = posY
@@ -212,12 +204,12 @@ end
 
 
 function Mover:UpdateXTracking()
-	self.TrackingTargetPos.X = self.Pos.X
+	self.TrackingTargetPos.x = self.Owner.Pos.x
 end
 
 
 function Mover:UpdateYTracking()
-	self.TrackingTargetPos.Y = self.Pos.Y
+	self.TrackingTargetPos.y = self.Owner.Pos.y
 end
 
 
@@ -231,3 +223,10 @@ end
 function Mover:StartCoyoteTimer()
 	self.CoyoteTimer = 0
 end
+
+
+-- function Mover:PostUpdate()
+-- 	local x, y = self.Owner.Pos.x, self.Owner.Pos.y
+-- 	local xy = "(" .. x .. ", " .. y .. ")"
+-- 	Debug.Log("I am now at " .. xy)
+-- end

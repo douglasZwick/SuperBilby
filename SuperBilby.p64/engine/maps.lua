@@ -1,10 +1,3 @@
---[[pod_format="raw",created="2026-12-04 02:06:00",modified="2026-12-08 08:14:16",revision=133]]
-once "const.lua"
-once "utils.lua"
-once "tiles.lua"
-once "camera.lua"
-
-
 ---@class ParallaxData
 ---@field x number
 ---@field y number
@@ -17,23 +10,10 @@ once "camera.lua"
 ---@field hidden boolean
 ---@field plx ParallaxData
 
----@class LoadedMap
----@field Name string
----@field MainLayerIndex integer
----@field Layers MapLayer[]
----@field VisibleLayers MapLayer[]
----@field Cols integer
----@field Rows integer
----@field Width integer
----@field Height integer
----@field StartCol integer
----@field StartRow integer
-
 ---@class Maps
----@field PrintOnLoad boolean
----@field Current LoadedMap
 Maps = {
 	PrintOnLoad = false,
+	---@class LoadedMap
 	Current = {
 		Name = "",
 		MainLayerIndex = -1,
@@ -48,24 +28,25 @@ Maps = {
 	},
 }
 
----@class MapData
----@field path string
----@field name string
----@return MapData
 MapData = {}
 MapData.__index = MapData
+
+---Creates a new MapData
+---@param path string
+---@param name string
+---@return MapData
 function MapData.New(path, name)
 	name = name or "UntitledMap"
-	
-	local inst = setmetatable({}, MapData) --[[@as MapData]]
-	inst.path = path
-	inst.name = name
+	---@class MapData
+	local inst = setmetatable({}, MapData)
+	inst.Path = path
+	inst.Name = name
 
 	return inst
 end
 
 
----Constructs a new MapData
+---Creates a new MapData and adds it to the Maps container
 ---@param path string
 ---@param name string
 ---@return MapData
@@ -109,6 +90,7 @@ end
 ---@return integer
 ---@return integer
 local function FindStartColRow()
+	Debug.Log("Finding start tile...")
 	for k, layer in ipairs(Maps.Current.Layers) do
 		if IsObjLayer(layer) then
 			local data = layer.bmp
@@ -119,6 +101,7 @@ local function FindStartColRow()
 					local tileId = data:get(col, row)	--[[@as integer]]
 					
 					if TileTypes[tileId] == "start" then
+						Debug.Log("  Start tile found at row " .. row .. ", col " .. col)
 						return col, row
 					end
 				end
@@ -126,6 +109,7 @@ local function FindStartColRow()
 		end
 	end
 	
+	Debug.Log("  No start tile found! Defaulting to row 0, col 0")
 	return 0, 0
 end
 
@@ -171,8 +155,8 @@ end
 ---Loads the given MapData so that it's the new Maps.Current
 ---@param mapData MapData
 function Maps.Load(mapData)
-	local name = mapData.name
-	local path = assert(mapData.path,
+	local name = mapData.Name
+	local path = assert(mapData.Path,
 		"Missing MapData path")
 	assert(#path > 0,
     "Invalid MapData path")
@@ -326,13 +310,12 @@ function WorldMGet(worldX, worldY, layerIndex)
 end
 
 
----Gets the world space starting (x, y) world position
----@return number
----@return number
+---Gets the starting (x, y) world-space position
+---@return Userdata
 function GetWorldStartPos()
 	local col, row = Maps.Current.StartCol, Maps.Current.StartRow
 	local x, y = NativeTileIndicesToWorld(col, row)
-	return x + Const.TILE_HALF, y - Const.TILE_SIZE
+	return vec(x + Const.TILE_HALF, y - Const.TILE_SIZE)
 end
 
 

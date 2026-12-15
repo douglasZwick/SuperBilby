@@ -1,4 +1,4 @@
---[[pod_format="raw",created="2026-12-02 06:46:57",modified="2026-12-08 07:35:28",revision=143]]
+--[====[
 once "const.lua"
 once "maps.lua"
 once "log.lua"
@@ -12,6 +12,7 @@ once "blink.lua"
 once "camera_controller.lua"
 
 
+---@deprecated
 ---@class Hero
 ---@field Name string
 ---@field Pos { X: number, Y: number, }
@@ -156,3 +157,4 @@ end
 function Hero:FaceRight()
 	self.FacingL = false
 end
+]====]

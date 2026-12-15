@@ -1,90 +1,56 @@
---[[pod_format="raw",created="2026-12-02 07:19:48",modified="2026-12-07 22:09:06",revision=116]]
 include "once.lua"
 
+-- General utilities
+once "const.lua"
 once "log.lua"
-once "maps.lua"
-once "camera.lua"
-once "hero.lua"
+once "utils.lua"
 
-main = {
-	frame = 0
-}
+-- Clockwork Engine itself
+once "engine.lua"
 
-local paused = false
-local shouldStep = false
-local pauseBtn = 12
-local stepBtn = 13
+-- Engine infrastructure
+once "engine/system.lua"
+once "engine/counted_object.lua"
+once "engine/cog.lua"
+once "engine/component.lua"
+once "engine/debug_draw.lua"
+once "engine/camera.lua"
+once "engine/maps.lua"
+once "engine/tiles.lua"
 
+-- Systems
+once "engine/systems/input.lua"
+once "engine/systems/graphics_system.lua"
+once "engine/systems/physics_system.lua"
+once "engine/systems/space.lua"
 
-local function Pause()
-	paused = true
-end
+-- Base components
+once "engine/components/body.lua"
+once "engine/components/tilemap_collider.lua"
+once "engine/components/mover.lua"
+once "engine/components/player_controller.lua"
+once "engine/components/camera_controller.lua"
+once "engine/components/collider.lua"
+once "engine/components/graphical.lua"
 
+-- Graphicals
+once "engine/components/graphicals/sprite.lua"
+-- (eyes come in here somewhere)
 
-local function Unpause()
-	paused = false
-end
-
-
-local function TogglePause()
-	if paused then
-		Unpause()
-	else
-		Pause()
-	end
-end
-
-
-local function Step()
-	shouldStep = true
-	Pause()
-end
+-- Colliders
+-- (empty list for now)
 
 
 function _init()
-	window()
-	Debug.Log("Starting up")
-	
-	local mainMap = Maps.New("map/0.map", "Main")
-
-	Maps.Load(mainMap)
-	
-	Cam:Init()
-	
-	local heroX, heroY = GetWorldStartPos()
-	Hero:Init(heroX, heroY)
-	Cam:Set(Cam.Half.X, Cam.Half.Y)
+	Engine.Init()
 end
 
 
 function _update()
-	if btnp(pauseBtn) then
-		TogglePause()
-	end
-	if btnp(stepBtn) then
-		Step()
-	end
-	if paused and not shouldStep then
-		return
-	end
-	
-	cls(3)
-	
-	Hero:Update()
-	
-	main.frame += 1
+	Engine.Update()
 end
 
 
 function _draw()
-	if paused and not shouldStep then
-		return
-	end
-	
-	Cam:PreDraw()
-	
-	Maps.Draw()
-	Hero:Draw()
-	
-	shouldStep = false
+	Engine.Draw()
 end

@@ -1,0 +1,60 @@
+---@class Body : Component
+Body = {}
+Body.__index = Body
+setmetatable(Body, Component)
+
+---Constructs a new Body component
+---@param owner Cog
+---@return Body
+function Body.New(owner)
+	local base = Component.New("Body", owner)
+	---@class Body
+	local inst = setmetatable(base, Body)
+	
+	inst.Vel = vec(0, 0)	      -- pixels per 60 Hz frame
+	inst.TerminalVel = -7.5			-- pixels per frame
+	inst.GravityScale = 1
+
+	return inst
+end
+
+
+function Body:GetVel() return self.Vel end
+function Body:GetX() return self.Vel.x end
+function Body:GetY() return self.Vel.y end
+---@param vel Userdata
+function Body:SetVel(vel)
+	self.Vel.x = vel.x
+	self.Vel.y = vel.y
+end
+---@param vel Userdata
+function Body:AddVel(vel)
+	self.Vel.x += vel.x
+	self.Vel.y += vel.y
+end
+---@param x number
+function Body:SetX(x)
+	self.Vel.x = x
+end
+---@param y number
+function Body:SetY(y)
+	self.Vel.y = y
+end
+---@param x number
+function Body:AddX(x)
+	self.Vel.x += x
+end
+---@param y number
+function Body:AddY(y)
+	self.Vel.y += y
+end
+
+
+function Body:Init()
+	PhysicsSystem:AddBody(self)
+end
+
+
+function Body:CleanUp()
+	PhysicsSystem:RemoveBody(self)
+end

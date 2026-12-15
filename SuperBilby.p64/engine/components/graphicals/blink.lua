@@ -1,24 +1,15 @@
---[[pod_format="raw",created="2026-12-02 17:43:32",modified="2026-12-04 20:39:18",revision=12]]
-once "component.lua"
-
-
----@class Blink : Component
----@field Blinking boolean
----@field Timer integer
----@field Delay integer
----@field DelayMin integer
----@field DelayMax integer
----@field Duration integer
+---@class Blink : Graphical
 Blink = {}
 Blink.__index = Blink
-setmetatable(Blink, Component)
+setmetatable(Blink, Graphical)
 
 ---Constructs a new Blink component
----@param owner Hero
+---@param owner Cog
 ---@return Blink
 function Blink.New(owner)
-	local inst = Component.New("Blink", owner)
-	inst = setmetatable(inst, Blink)	--[[@as Blink]]
+	local base = Component.New("Blink", owner)
+	---@class Blink
+	inst = setmetatable(base, Blink)
 	
 	inst.Blinking = false
 	inst.Timer = 0				-- 60 Hz frames
@@ -31,9 +22,9 @@ function Blink.New(owner)
 end
 
 
-function Blink:Init()
-	self.Delay = self:GetDelay()
-end
+-- function Blink:Init()
+-- 	self.Delay = self:GetDelay()
+-- end
 
 
 function Blink:GetDelay()

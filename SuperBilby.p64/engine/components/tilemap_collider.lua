@@ -1,9 +1,3 @@
---[[pod_format="raw",created="2026-12-03 00:55:37",modified="2026-12-07 19:05:22",revision=97]]
-once "component.lua"
-once "const.lua"
-once "maps.lua"
-
-
 local tile = Const.TILE_SIZE
 local half = Const.TILE_HALF
 local e = 1e-3	-- small epsilon, applied to keep hotspots inside this object
@@ -14,24 +8,31 @@ local corner = 4
 ---@field Y number
 ---@field Triggered boolean
 
+---@class HotspotOctet
+---@field RB Hotspot
+---@field RT Hotspot
+---@field TR Hotspot
+---@field TL Hotspot
+---@field LT Hotspot
+---@field LB Hotspot
+---@field BL Hotspot
+---@field BR Hotspot
+
 ---@class TilemapCollider : Component
----@field Hotspots { RB: Hotspot, RT: Hotspot, TR: Hotspot, TL: Hotspot, LT: Hotspot, LB: Hotspot, BL: Hotspot, BR: Hotspot }
----@field CancelUpwardVelocityOnSnapDown boolean
----@field DebugDrawHotspots boolean
---- Aliases
----@field Pos { X: number, Y: number }
---- Loose Dependencies
----@field Body Body?
 TilemapCollider = {}
 TilemapCollider.__index = TilemapCollider
 setmetatable(TilemapCollider, Component)
 
 ---Constructs a new TilemapCollider component
----@param owner Hero
+---@param owner Cog
+---@param body Body | nil
 ---@return TilemapCollider
-function TilemapCollider.New(owner)
-	local inst = Component.New("TilemapCollider", owner)
-	inst = setmetatable(inst, TilemapCollider)	--[[@as TilemapCollider]]
+function TilemapCollider.New(owner, body)
+	local base = Component.New("TilemapCollider", owner)
+	---@class TilemapCollider
+	local inst = setmetatable(base, TilemapCollider)
+
+	---@type HotspotOctet
 	inst.Hotspots = {	-- px relative to the owner's origin
 		RB = { X = half - e, Y = corner, Triggered = false },
 		RT = { X = half - e, Y = tile - corner, Triggered = false },
@@ -45,33 +46,41 @@ function TilemapCollider.New(owner)
 	inst.CancelUpwardVelocityOnSnapDown = true
 	inst.DebugDrawHotspots = false
 
-	inst.Pos = owner.Pos
-
-	inst.Body = owner.Body	--[[@as Body]]
+	inst.Body = body
 
 	return inst
+end
+
+
+function TilemapCollider:Init()
+	PhysicsSystem:AddTilemapCollider(self)
+end
+
+
+function TilemapCollider:CleanUp()
+	PhysicsSystem:RemoveTilemapCollider(self)
 end
 
 
 ---Gets the world X coord of this object's L side
 ---@return number
 function TilemapCollider:GetWorldL()
-	return self.Pos.X - Const.TILE_HALF
+	return self.Owner.Pos.x - Const.TILE_HALF
 end
 ---Gets the world X coord of this object's R side
 ---@return number
 function TilemapCollider:GetWorldR()
-	return self.Pos.X + Const.TILE_HALF
+	return self.Owner.Pos.x + Const.TILE_HALF
 end
 ---Gets the world Y coord of this object's B side
 ---@return number
 function TilemapCollider:GetWorldB()
-	return self.Pos.Y
+	return self.Owner.Pos.y
 end
 ---Gets the world Y coord of this object's T side
 ---@return number
 function TilemapCollider:GetWorldT()
-	return self.Pos.Y + Const.TILE_SIZE
+	return self.Owner.Pos.y + Const.TILE_SIZE
 end
 
 
@@ -115,7 +124,7 @@ end
 ---@param hs Hotspot
 ---@return number
 function TilemapCollider:GetHotspotWorldX(hs)
-	return self.Pos.X + hs.X
+	return self.Owner.Pos.x + hs.X
 end
 
 
@@ -123,7 +132,7 @@ end
 ---@param hs Hotspot
 ---@return number
 function TilemapCollider:GetHotspotWorldY(hs)
-	return self.Pos.Y + hs.Y
+	return self.Owner.Pos.y + hs.Y
 end
 
 
@@ -212,7 +221,7 @@ end
 ---@param tileL number
 function TilemapCollider:SnapL(tileL)
 	local snapDistance = tileL - self:GetWorldR()
-	self.Pos.X += snapDistance
+	self.Owner.Pos.x += snapDistance
 
 	if self.Body then
 		self.Body:SetX(min(0, self.Body:GetX())) end
@@ -222,7 +231,7 @@ end
 ---@param tileR number
 function TilemapCollider:SnapR(tileR)
 	local snapDistance = tileR - self:GetWorldL()
-	self.Pos.X += snapDistance
+	self.Owner.Pos.x += snapDistance
 
 	if self.Body then
 		self.Body:SetX(max(0, self.Body:GetX())) end
@@ -232,7 +241,7 @@ end
 ---@param tileB number
 function TilemapCollider:SnapD(tileB)
 	local snapDistance = tileB - self:GetWorldT()
-	self.Pos.Y += snapDistance
+	self.Owner.Pos.y += snapDistance
 
 	if not self.CancelUpwardVelocityOnSnapDown then return end
 
@@ -244,7 +253,7 @@ end
 ---@param tileT number
 function TilemapCollider:SnapU(tileT)
 	local snapDistance = tileT - self:GetWorldB()
-	self.Pos.Y += snapDistance
+	self.Owner.Pos.y += snapDistance
 
 	if self.Body then
 		self.Body:SetY(max(0, self.Body:GetY())) end
@@ -264,12 +273,12 @@ function TilemapCollider:GetTileIndexAtHotspot(hs)
 end
 
 
----Draws the given hotspot. Called from Draw only if the relevant debug draw flag is set
----@param pos { X: number, Y: number }
+---Draws the given hotspot. Called from DebugDraw only if the relevant debug draw flag is set
+---@param pos Userdata
 ---@param hs Hotspot
 local function DrawHotspot(pos, hs)
-	local x = pos.X + hs.X
-	local y = pos.Y + hs.Y
+	local x = pos.x + hs.X
+	local y = pos.y + hs.Y
 	local circleColor = 2
 	local dotColor = 12
 	if hs.Triggered then
@@ -287,12 +296,12 @@ end
 ---Draws all of this object's hotspots
 function TilemapCollider:DrawHotspots()
 	for _, hs in pairs(self.Hotspots) do
-		DrawHotspot(self.Pos, hs)
+		DrawHotspot(self.Owner.Pos, hs)
 	end
 end
 
 
-function TilemapCollider:Draw()
+function TilemapCollider:DebugDraw()
 	if self.DebugDrawHotspots then
 		self:DrawHotspots()
 	end

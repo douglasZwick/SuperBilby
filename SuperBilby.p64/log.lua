@@ -1,4 +1,3 @@
---[[pod_format="raw",created="2026-12-05 18:41:56",modified="2026-12-08 08:16:01",revision=55]]
 Debug = {
 	EnableLogging = true,
 	IncludeFrameNumber = false,
@@ -25,7 +24,7 @@ function Debug.Log(message, stackDepth, colorIndex)
 	colorIndex = colorIndex or 7 -- white
 	
 	if Debug.IncludeFrameNumber then
-		message = ("%8d | %s"):format(main.frame, message)
+		message = ("%8d | %s"):format(Engine.FrameCount, message)
 	end
 	
 	camera()

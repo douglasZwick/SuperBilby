@@ -36,7 +36,7 @@
         "jit": "disable",
         "jit.profile": "default",
         "jit.util": "default",
-        "math": "disable",
+        "math": "default",
         "os": "disable",
         "package": "disable",
         "string": "default",

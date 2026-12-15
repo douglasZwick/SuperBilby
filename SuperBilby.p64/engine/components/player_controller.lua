@@ -1,29 +1,23 @@
---[[pod_format="raw",created="2026-12-02 19:49:29",modified="2026-12-08 07:39:07",revision=33]]
-once "component.lua"
-
-
 ---@class PlayerController : Component
----@field RightButton integer
----@field LeftButton integer
----@field JumpButton integer
---- Dependencies
----@field Mover Mover
 PlayerController = {}
 PlayerController.__index = PlayerController
 setmetatable(PlayerController, Component)
 
 ---Constructs a new PlayerController component
----@param owner Hero
+---@param owner Cog
 ---@param mover Mover
 ---@return PlayerController
 function PlayerController.New(owner, mover)
-	local inst = Component.New("PlayerController", owner)
-	inst = setmetatable(inst, PlayerController)	--[[@as PlayerController]]
+	local base = Component.New("PlayerController", owner)
+	---@class PlayerController
+	local inst = setmetatable(base, PlayerController)
+	-- Dependencies
+
+	inst.Mover = mover
+
 	inst.RightButton = 1
 	inst.LeftButton = 0
 	inst.JumpButton = 4
-
-	inst.Mover = mover
 
 	return inst
 end
@@ -36,12 +30,24 @@ function PlayerController:Update()
 	
 	if btn(self.RightButton) then
 		inputX += 1
-		self.Owner:FaceRight()
+		self:FaceRight()
 	end
 	if btn(self.LeftButton) then
 		inputX -= 1
-		self.Owner:FaceLeft()
+		self:FaceLeft()
 	end
 	
 	self.Mover:Move(inputX, jumpRequested, jumpHeld)
+end
+
+
+function PlayerController:FaceRight()
+	-- TODO:
+	--   Somehow tell the owner that we faced right
+end
+
+
+function PlayerController:FaceLeft()
+	-- TODO:
+	--   Somehow tell the owner that we faced left
 end
