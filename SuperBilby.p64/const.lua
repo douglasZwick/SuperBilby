@@ -7,4 +7,6 @@ Const = {
 	SOLID_INDEX = 0,
 
 	INPUT_SIZE = 16,
+	PALETTE_SIZE = 64,
+	PALETTE_HALF = 32,
 }

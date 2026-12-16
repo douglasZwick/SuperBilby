@@ -50,11 +50,11 @@ function Body:AddY(y)
 end
 
 
-function Body:Init()
+function Body:Attached()
 	PhysicsSystem:AddBody(self)
 end
 
 
-function Body:CleanUp()
+function Body:Detached()
 	PhysicsSystem:RemoveBody(self)
 end

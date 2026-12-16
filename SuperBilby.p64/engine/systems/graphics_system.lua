@@ -5,7 +5,14 @@ GraphicsSystem = {
   -- What color to use to clear the screen.
   -- TODO:
   --   find a way to put this in a Level object or in the LoadedMap data somehow
+  ---@type ColorIndex
   ClearColorIndex = 3,
+  -- Increments by one every frame. Useful for things that need to be visible against any color.
+  ---@type ColorIndex
+  CyclingColorIndex = 0,
+  -- Increments by one every frame, but can be paused. Preferred in non-debugging use cases.
+  ---@type ColorIndex
+  PausableColorIndex = 0,
 }
 
 
@@ -54,23 +61,47 @@ end
 
 
 ---Converts a world-space point to Picotron-specific Y-down XY integers
----@param worldPos Userdata
+---@param x number
+---@param y number
 ---@return integer
 ---@return integer
-function GraphicsSystem.WorldToScreenXY(worldPos)
-  local x = math.floor(worldPos.x) --[[@as integer]]
-  local y = math.floor(worldPos.y) --[[@as integer]]
+function GraphicsSystem.WorldToScreenXY(x, y)
+  local screenX = math.floor(x) --[[@as integer]]
+  -- CONSIDER:
+  --   Maybe math.ceil would be more correct here
+  local screenY = math.floor(y) --[[@as integer]]
 
-  y = Maps.Current.Height - y
+  screenY = Maps.Current.Height - screenY
 
-  return x, y
+  return screenX, screenY
 end
 
 
 ---Draws a sprite with the given index at the given world-space coordinates
 ---@param tileIndex integer
----@param worldPos Userdata
-function GraphicsSystem:Spr(tileIndex, worldPos)
-  local x, y = GraphicsSystem.WorldToScreenXY(worldPos)
-  spr(tileIndex, x, y)
+---@param x number
+---@param y number
+function GraphicsSystem:DrawSprite(tileIndex, x, y)
+  local screenX, screenY = GraphicsSystem.WorldToScreenXY(x, y)
+  spr(tileIndex, screenX, screenY)
+end
+
+
+---Draws a single pixel at the given world-space coordinates with the given color index
+---@param x number
+---@param y number
+---@param colorIndex ColorIndex
+function GraphicsSystem:DrawPoint(x, y, colorIndex)
+  local screenX, screenY = GraphicsSystem.WorldToScreenXY(x, y)
+  pset(screenX, screenY, colorIndex)
+end
+
+
+function GraphicsSystem:IncrementCyclingColorIndex()
+  self.CyclingColorIndex = (self.CyclingColorIndex + 1) % Const.PALETTE_HALF
+end
+
+
+function GraphicsSystem:IncrementPausableColorIndex()
+  self.PausableColorIndex = (self.PausableColorIndex + 1) % Const.PALETTE_HALF
 end

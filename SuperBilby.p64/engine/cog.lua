@@ -37,9 +37,13 @@ end
 ---@param component T
 ---@return T
 function Cog:Add(component)
-  component.Owner = self
+  -- This isn't necessary right now, since the owner is injected in Component.New
+  -- component.Owner = self
+  -- Gippity suggested I do this, though
+  assert(component.Owner == self)
   self[component.Name] = component
   add(self.Components, component)
+  component:Attached()
 
   return component
 end
@@ -79,6 +83,8 @@ end
 
 ---Calls all the cog's components' DebugDraw methods
 function Cog:DebugDraw()
+  GraphicsSystem:DrawPoint(self.Pos.x, self.Pos.y, GraphicsSystem.PausableColorIndex)
+
   for _, component in ipairs(self.Components) do
     component:DebugDraw()
   end
@@ -107,8 +113,8 @@ end
 
 
 ---Last chance to do any life cycle management before the object's last reference is lost
-function Cog:CleanUp()
+function Cog:Pruned()
   for _, component in ipairs(self.Components) do
-    component:CleanUp()
+    component:Detached()
   end
 end

@@ -32,6 +32,8 @@ function Mover.New(owner, body, tilemapCollider)
 	inst.CoyoteTimer = 0
 	inst.TrackingTargetPos = vec(owner.Pos.x, owner.Pos.y) -- Pos tracked by CameraController
 	inst.LastGroundedY = 1/0	-- Most recent world Y coordinate at which this character was grounded
+	inst.AirJumpNumberAllowed = 1
+	inst.AirJumpNumberUsed = 0
 	
 	return inst
 end
@@ -70,7 +72,8 @@ end
 
 ---Whatever happens when we land goes in here
 function Mover:Land()
-	-- Probably not much to do here right now, but this is where SFX would go
+	-- Reset the air jump counter
+	self.AirJumpNumberUsed = 0
 end
 
 
@@ -136,6 +139,7 @@ end
 ---@return boolean
 function Mover:CanJump()
 	return self.Grounded or self.CoyoteTimer < self.CoyoteDuration
+	  or self.AirJumpNumberUsed < self.AirJumpNumberAllowed
 end
 
 
@@ -147,6 +151,11 @@ function Mover:Jump()
 	local hi = self.MaxJumpSpeed
 	local jumpSpeed = Lerp(lo, hi, speedFrac)
 	self.Body:SetY(jumpSpeed)
+	
+	if not self.Grounded and self.CoyoteTimer >= self.CoyoteDuration then
+		self.AirJumpNumberUsed += 1
+	end
+	
 	self.Grounded = false
 	self:BeginRising()
 	self:UpdateYTracking()

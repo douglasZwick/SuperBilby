@@ -32,10 +32,12 @@ once "engine/components/player_controller.lua"
 once "engine/components/camera_controller.lua"
 once "engine/components/collider.lua"
 once "engine/components/graphical.lua"
+once "engine/components/facer.lua"
+once "engine/components/health.lua"
 
 -- Graphicals
 once "engine/components/graphicals/sprite.lua"
--- (eyes come in here somewhere)
+once "engine/components/graphicals/eyes.lua"
 
 -- Colliders
 -- (empty list for now)

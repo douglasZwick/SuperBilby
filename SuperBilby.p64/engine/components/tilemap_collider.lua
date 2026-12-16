@@ -52,12 +52,12 @@ function TilemapCollider.New(owner, body)
 end
 
 
-function TilemapCollider:Init()
+function TilemapCollider:Attached()
 	PhysicsSystem:AddTilemapCollider(self)
 end
 
 
-function TilemapCollider:CleanUp()
+function TilemapCollider:Detached()
 	PhysicsSystem:RemoveTilemapCollider(self)
 end
 

@@ -28,12 +28,15 @@ function Space:Init()
   local body = hero:Add(Body.New(hero))
   local tilemapCollider = hero:Add(TilemapCollider.New(hero, body))
   local mover = hero:Add(Mover.New(hero, body, tilemapCollider))
-  hero:Add(PlayerController.New(hero, mover))
-  -- hero:Add(Blink.New(hero))
-  hero:Add(CameraController.New(hero, body, mover))
+  local health = hero:Add(Health.New(hero))
+  local facer = hero:Add(Facer.New(hero))
+  hero:Add(PlayerController.New(hero, mover, facer))
+  hero:Add(CameraController.New(hero, body, mover, facer))
   local sprite = hero:Add(Sprite.New(hero))
   sprite.Offset = vec(-Const.TILE_HALF, Const.TILE_SIZE)
   sprite.TileIndex = 1
+  local eyes = hero:Add(Eyes.New(hero, facer, health))
+  eyes.Offset.x, eyes.Offset.y = sprite.Offset.x, sprite.Offset.y
 
   local heroPos = GetWorldStartPos()
   hero.Pos = heroPos
@@ -67,6 +70,20 @@ function Space:Clear()
     end
   end
   self:Prune()
+end
+
+
+---Finds the cog that has the given Id number
+---@param id integer
+---@return Cog | nil
+function Space:Get(id)
+  for _, cog in ipairs(self.List) do
+    if cog.Id == id then
+      return cog
+    end
+  end
+
+  return nil
 end
 
 
@@ -112,11 +129,19 @@ function Space:Prune()
 
   for _, cog in ipairs(self.List) do
     if cog.Marked then
-      cog:CleanUp()
+      cog:Pruned()
     else
       add(notDestroyedList, cog)
     end
   end
 
   self.List = notDestroyedList
+end
+
+
+---Utility function to check if a cog exists and has not been destroyed
+---@param cog Cog | nil
+---@return boolean
+function CogIs(cog)
+  return cog != nil and not cog.Marked
 end

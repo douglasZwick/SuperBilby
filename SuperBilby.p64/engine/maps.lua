@@ -90,7 +90,6 @@ end
 ---@return integer
 ---@return integer
 local function FindStartColRow()
-	Debug.Log("Finding start tile...")
 	for k, layer in ipairs(Maps.Current.Layers) do
 		if IsObjLayer(layer) then
 			local data = layer.bmp
@@ -101,7 +100,6 @@ local function FindStartColRow()
 					local tileId = data:get(col, row)	--[[@as integer]]
 					
 					if TileTypes[tileId] == "start" then
-						Debug.Log("  Start tile found at row " .. row .. ", col " .. col)
 						return col, row
 					end
 				end
@@ -109,7 +107,6 @@ local function FindStartColRow()
 		end
 	end
 	
-	Debug.Log("  No start tile found! Defaulting to row 0, col 0")
 	return 0, 0
 end
 

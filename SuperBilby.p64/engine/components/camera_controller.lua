@@ -7,8 +7,9 @@ setmetatable(CameraController, Component)
 ---@param owner Cog
 ---@param body Body
 ---@param mover Mover
+---@param facer Facer
 ---@return CameraController
-function CameraController.New(owner, body, mover)
+function CameraController.New(owner, body, mover, facer)
 	local base = Component.New("CameraController", owner)
 	---@class CameraController
 	local inst = setmetatable(base, CameraController)
@@ -16,11 +17,12 @@ function CameraController.New(owner, body, mover)
 
 	inst.Body = body
 	inst.Mover = mover
+	inst.Facer = facer
 	
-	local facingL = owner.FacingL
+	local facingLeft = facer.FacingLeft
 	inst.FocusDistance = 6 * Const.TILE_SIZE
 	inst.Focus = vec(inst.FocusDistance, 0)
-	if facingL then inst.Focus.x = -inst.FocusDistance end
+	if facingLeft then inst.Focus.x = -inst.FocusDistance end
 	-- inst.FullFocus = { X = 6 * Const.TILE_SIZE, y = 0 }
 	inst.PrevCameraPos = vec(0, 0)
 	inst.Tightness = 0.1
@@ -28,7 +30,7 @@ function CameraController.New(owner, body, mover)
 	inst.FocusMoveTimer = 0
 	inst.FocusMoveFrom = 0
 	inst.FocusMoveTo = 0
-	inst.PrevFacingL = facingL
+	inst.PrevFacingLeft = facingLeft
 
 	return inst
 end
@@ -44,8 +46,8 @@ end
 
 
 function CameraController:PostUpdate()
-	local facingL = self.Owner.FacingL
-	if facingL != self.PrevFacingL then
+	local facingL = self.Facer.FacingLeft
+	if facingL != self.PrevFacingLeft then
 		self:BeginFocusMove(facingL)
 	end
 
@@ -63,7 +65,7 @@ function CameraController:PostUpdate()
 	self:TrackY()
 	
 	self.PrevCameraPos.x, self.PrevCameraPos.y = Cam:GetXY()
-	self.PrevFacingL = facingL
+	self.PrevFacingLeft = facingL
 end
 
 

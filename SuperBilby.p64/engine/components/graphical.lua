@@ -18,12 +18,12 @@ function Graphical.New(name, owner)
 end
 
 
-function Graphical:Init()
+function Graphical:Attached()
   GraphicsSystem:Add(self)
 end
 
 
-function Graphical:CleanUp()
+function Graphical:Detached()
   GraphicsSystem:Remove(self)
 end
 

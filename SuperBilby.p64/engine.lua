@@ -55,11 +55,15 @@ function Engine.Draw()
 
     GraphicsSystem:Draw()
     Space:PostUpdate()
-    Space:DebugDraw()
+    
+    GraphicsSystem:IncrementPausableColorIndex()
+    Space:Prune()
+    Engine.FrameCount += 1
   end
-
+  
+  Space:DebugDraw()
+  GraphicsSystem:IncrementCyclingColorIndex()
   IM.PostUpdate()
-  Engine.FrameCount += 1
 
   Engine.ShouldStep = false
 end

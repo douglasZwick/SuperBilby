@@ -20,6 +20,7 @@ function Component.New(name, owner)
   return inst
 end
 
+function Component:Attached() end
 function Component:Init() end
 function Component:Update() end
 ---@param collision Collision
@@ -28,7 +29,7 @@ function Component:PostUpdate() end
 function Component:FinalUpdate() end
 function Component:DebugDraw() end
 function Component:Destroyed() end
-function Component:CleanUp() end
+function Component:Detached() end
 
 
 function Component:__tostring()
