@@ -21,6 +21,7 @@ once "engine/tiles.lua"
 -- Systems
 once "engine/systems/input.lua"
 once "engine/systems/graphics_system.lua"
+once "engine/systems/audio_system.lua"
 once "engine/systems/physics_system.lua"
 once "engine/systems/space.lua"
 

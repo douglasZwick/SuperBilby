@@ -30,21 +30,23 @@ end
 
 
 function Engine.Update()
-  IM.PreUpdate()
-
-  if IM.Pr(pauseBtn) then
+  if btnp(pauseBtn) then
     Engine.TogglePause()
   end
-  if IM.Pr(stepBtn) then
+  if btnp(stepBtn) then
     Engine.Step()
   end
   
-  if Engine.Paused and not Engine.ShouldStep then return end
+  -- Normally I would return early, but because I can't do that in Engine.Draw, I'm keeping the 
+  --   full indented conditional block here for symmetry with that
+  if not Engine.Paused or Engine.ShouldStep then
+    IM.PreUpdate()
+    
+    GraphicsSystem:Cls()
 
-  GraphicsSystem:Cls()
-
-  Space:Update()
-  PhysicsSystem:Update()
+    Space:Update()
+    PhysicsSystem:Update()
+  end
 end
 
 
@@ -58,12 +60,14 @@ function Engine.Draw()
     
     GraphicsSystem:IncrementPausableColorIndex()
     Space:Prune()
+
+    IM.PostUpdate()
+    
     Engine.FrameCount += 1
   end
   
   Space:DebugDraw()
   GraphicsSystem:IncrementCyclingColorIndex()
-  IM.PostUpdate()
 
   Engine.ShouldStep = false
 end

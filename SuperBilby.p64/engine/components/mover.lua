@@ -74,6 +74,7 @@ end
 function Mover:Land()
 	-- Reset the air jump counter
 	self.AirJumpNumberUsed = 0
+	self:PlayLandSfx()
 end
 
 
@@ -153,7 +154,10 @@ function Mover:Jump()
 	self.Body:SetY(jumpSpeed)
 	
 	if not self.Grounded and self.CoyoteTimer >= self.CoyoteDuration then
+		self:PlayAirJumpSfx()
 		self.AirJumpNumberUsed += 1
+	else
+		self:PlayJumpSfx()
 	end
 	
 	self.Grounded = false
@@ -231,6 +235,26 @@ end
 ---Starts (or restarts) the coyote timer
 function Mover:StartCoyoteTimer()
 	self.CoyoteTimer = 0
+end
+
+
+function Mover:PlayJumpSfx()
+	AudioSystem:PlaySfx(AudioSystem.Sfx.Jump)
+end
+
+
+function Mover:PlayAirJumpSfx()
+	AudioSystem:PlaySfx(AudioSystem.Sfx.AirJump)
+end
+
+
+function Mover:PlayLandSfx()
+	AudioSystem:PlaySfx(AudioSystem.Sfx.Land)
+end
+
+
+function ThisWillVanish()
+	Debug.Log("Bye!")
 end
 
 
