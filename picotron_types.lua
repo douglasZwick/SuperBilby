@@ -8,3 +8,7 @@ USERDATA = {}
 
 ---A controller button index
 ---@alias Button integer
+
+---@alias SfxTable integer[]
+
+---@alias Aabb { R: number, T: number, L: number, B: number }

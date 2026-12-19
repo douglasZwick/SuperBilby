@@ -25,6 +25,12 @@ function Space:Init()
   --#region Hard-coded stuff
   -- Create the hard-coded hero cog
   local hero = self:Create("Hero")
+  hero.Aabb.L = -Const.TILE_HALF
+  hero.Aabb.B = 0
+  hero.Aabb.R = Const.TILE_HALF
+  hero.Aabb.T = Const.TILE_SIZE
+
+  -- Create and add the hero's components
   local body = hero:Add(Body.New(hero))
   local tilemapCollider = hero:Add(TilemapCollider.New(hero, body))
   local mover = hero:Add(Mover.New(hero, body, tilemapCollider))

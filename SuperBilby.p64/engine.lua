@@ -21,6 +21,8 @@ function Engine.Init()
   window()
 
 	Debug.Log("Initializing Clockwork Engine...")
+
+  PhysicsSystem:Init()
   
   -- This handles all the initial loading and object creation, including the map, the hero, etc.
   Space:Load()

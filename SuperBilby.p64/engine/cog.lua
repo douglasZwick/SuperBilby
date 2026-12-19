@@ -15,6 +15,7 @@ function Cog.New(space)
   inst.Persistent = false
   inst.Marked = false
   inst.Components = {} ---@type Component[]
+  inst.Aabb = { R = 0, T = 0, L = 0, B = 0 }
 
   inst.Pos = vec(0, 0)
 
@@ -30,6 +31,12 @@ end
 function Cog.__concat(a, b)
   return tostring(a) .. tostring(b)
 end
+
+
+function Cog:GetWorldR() return self.Pos.x + self.Aabb.R end
+function Cog:GetWorldT() return self.Pos.y + self.Aabb.T end
+function Cog:GetWorldL() return self.Pos.x + self.Aabb.L end
+function Cog:GetWorldB() return self.Pos.y + self.Aabb.B end
 
 
 ---Adds the given component to this cog
@@ -92,10 +99,30 @@ end
 
 
 ---Called the first frame that this cog is in contact with another
----@param collision Collision
-function Cog:CollisionStarted(collision)
+---@param collider Collider
+function Cog:CollisionStarted(collider)
   for _, component in ipairs(self.Components) do
-    component:CollisionStarted(collision)
+    component:CollisionStarted(collider)
+  end
+end
+
+
+---Called each frame after the first that this cog is in continued contact with another.
+---ONLY used if PhysicsSystem.DispatchPersistedEvents is true.
+---@param collider Collider
+function Cog:CollisionPersisted(collider)
+  for _, component in ipairs(self.Components) do
+    component:CollisionPersisted(collider)
+  end
+end
+
+
+---Called the first frame that this cog is NOT in contact with another after it previously was
+---@param collider Collider
+---@param terminated boolean Whether this collision ended because the other collider was detached
+function Cog:CollisionEnded(collider, terminated)
+  for _, component in ipairs(self.Components) do
+    component:CollisionEnded(collider, terminated)
   end
 end
 

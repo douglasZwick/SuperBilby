@@ -23,8 +23,13 @@ end
 function Component:Attached() end
 function Component:Init() end
 function Component:Update() end
----@param collision Collision
-function Component:CollisionStarted(collision) end
+---@param collider Collider
+function Component:CollisionStarted(collider) end
+---@param collider Collider
+function Component:CollisionPersisted(collider) end
+---@param collider Collider
+---@param terminated boolean
+function Component:CollisionEnded(collider, terminated) end
 function Component:PostUpdate() end
 function Component:FinalUpdate() end
 function Component:DebugDraw() end

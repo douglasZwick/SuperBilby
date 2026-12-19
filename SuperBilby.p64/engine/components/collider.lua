@@ -15,6 +15,9 @@ function Collider.New(name, owner)
   inst.Offset = vec(0, 0)
   inst.Dynamic = false
 
+  ---@type table<Collider, boolean>
+  inst.Contacts = {}
+
   return inst
 end
 
@@ -22,4 +25,47 @@ end
 function Collider:IsDynamic()
   if self.Owner.Body == nil then return false end
   return self.Dynamic
+end
+
+
+function Collider:Attached()
+  PhysicsSystem:AddCollider(self)
+end
+
+
+function Collider:Detached()
+  PhysicsSystem:RemoveCollider(self)
+end
+
+
+---Adds a new collision contact with another collider
+---@param other Collider
+function Collider:AddContactWith(other)
+  self.Contacts[other] = true
+end
+
+
+---Checks whether this collider is in contact with another given collider
+---@param other Collider
+---@return boolean
+function Collider:ContactExistsWith(other)
+  return self.Contacts[other]
+end
+
+
+---Removes any contact that may exist with the given collider, and returns whether it did
+---@param other Collider
+---@return boolean
+function Collider:RemoveContactWith(other)
+  local contactExisted = self.Contacts[other] or false
+  self.Contacts[other] = nil
+  return contactExisted
+end
+
+
+function Collider:RemoveAllContacts()
+  for other in pairs(self.Contacts) do
+    other.Contacts[self] = nil
+    self.Contacts[other] = nil
+  end
 end

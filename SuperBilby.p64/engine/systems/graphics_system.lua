@@ -97,6 +97,22 @@ function GraphicsSystem:DrawPoint(x, y, colorIndex)
 end
 
 
+-- function GraphicsSystem:DrawModulatingBox(x0, y0, x1, y1)
+--   for y = y0, y1 do
+--     for x = x0, x1 do
+--       local screenX, screenY = GraphicsSystem.WorldToScreenXY(x, y)
+
+--     end
+--   end
+-- end
+
+
+function GraphicsSystem:DrawCircle(x, y, r, colorIndex)
+  local screenX, screenY = GraphicsSystem.WorldToScreenXY(x, y)
+  circ(screenX, screenY, r, colorIndex)
+end
+
+
 function GraphicsSystem:IncrementCyclingColorIndex()
   self.CyclingColorIndex = (self.CyclingColorIndex + 1) % Const.PALETTE_HALF
 end

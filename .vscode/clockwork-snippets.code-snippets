@@ -60,5 +60,50 @@
 			""
 		],
 		"description": "Create a new component class"
+	},
+	"New class": {
+		"scope": "picotron-lua",
+		"prefix": "newclass",
+		"body": [
+			"---$3",
+			"---@class ${1:ClassName}",
+			"$1 = {}",
+			"$1.__index = $1",
+			"",
+			"---Constructs a new $1",
+			"function $1.New()",
+			"\t---@class $1",
+			"\tlocal inst = setmetatable({}, $1)",
+			"",
+			"\t$0",
+			"",
+			"\treturn inst",
+			"end",
+			""
+		],
+		"description": "Create a new class without inheritance"
+	},
+	"New derived class": {
+		"scope": "picotron-lua",
+		"prefix": "newderivedclass",
+		"body": [
+			"---$3",
+			"---@class ${1:ClassName} : ${2:BaseClass}",
+			"$1 = {}",
+			"$1.__index = setmetatable($1, $2)",
+			"",
+			"---Constructs a new $1",
+			"function $1.New()",
+			"\tlocal base = $2.New()",
+			"\t---@class $1",
+			"\tlocal inst = setmetatable(base, $1)",
+			"",
+			"\t$0",
+			"",
+			"\treturn inst",
+			"end",
+			""
+		],
+		"description": "Create a new class derived from another"
 	}
 }

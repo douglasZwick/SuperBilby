@@ -253,11 +253,6 @@ function Mover:PlayLandSfx()
 end
 
 
-function ThisWillVanish()
-	Debug.Log("Bye!")
-end
-
-
 -- function Mover:PostUpdate()
 -- 	local x, y = self.Owner.Pos.x, self.Owner.Pos.y
 -- 	local xy = "(" .. x .. ", " .. y .. ")"

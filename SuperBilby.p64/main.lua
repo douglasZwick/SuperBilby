@@ -35,13 +35,16 @@ once "engine/components/collider.lua"
 once "engine/components/graphical.lua"
 once "engine/components/facer.lua"
 once "engine/components/health.lua"
+once "engine/components/collector.lua"
 
 -- Graphicals
 once "engine/components/graphicals/sprite.lua"
 once "engine/components/graphicals/eyes.lua"
 
 -- Colliders
--- (empty list for now)
+once "engine/components/colliders/point_collider.lua"
+once "engine/components/colliders/aabb_collider.lua"
+once "engine/components/colliders/circle_collider.lua"
 
 
 function _init()

@@ -65,7 +65,8 @@ local objPrefix = "obj"
 ---@param layer MapLayer
 ---@return boolean
 local function IsMainLayer(layer)
-	local prefix = layer.name:sub(1, #mainPrefix):lower()
+	local name = layer.name or ""
+	local prefix = name:sub(1, #mainPrefix):lower()
 	return prefix == mainPrefix
 end
 
@@ -73,7 +74,8 @@ end
 ---@param layer MapLayer
 ---@return boolean
 local function IsVisibleLayer(layer)
-	local prefix = layer.name:sub(1, #invisiblePrefix):lower()
+	local name = layer.name or ""
+	local prefix = name:sub(1, #invisiblePrefix):lower()
 	return not layer.hidden and prefix != invisiblePrefix and prefix != objPrefix
 end
 
@@ -81,7 +83,8 @@ end
 ---@param layer MapLayer
 ---@return boolean
 local function IsObjLayer(layer)
-	local prefix = layer.name:sub(1, #objPrefix):lower()
+	local name = layer.name or ""
+	local prefix = name:sub(1, #objPrefix):lower()
 	return prefix == objPrefix
 end
 
@@ -116,9 +119,10 @@ local parallaxToken = "plx "
 local function SetLayerMetadataFromName(layer)
 	local x, y = 1, 1
 	local offsetX, offsetY = 0, 0
-	local startIndex, endIndex = layer.name:find(parallaxToken)
+	local name = layer.name or ""
+	local startIndex, endIndex = name:find(parallaxToken)
 	if startIndex then
-		local endStr = sub(layer.name, endIndex + 1)
+		local endStr = sub(name, endIndex + 1)
 		if endStr then
 			local parts = split(endStr, " ", true)
 			local partCount = #parts
