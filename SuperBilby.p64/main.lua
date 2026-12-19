@@ -1,4 +1,7 @@
+printh("\27[2J\27[3J\27[H")
+
 include "once.lua"
+DEBUG = true
 
 -- General utilities
 once "const.lua"
@@ -45,6 +48,10 @@ once "engine/components/graphicals/eyes.lua"
 once "engine/components/colliders/point_collider.lua"
 once "engine/components/colliders/aabb_collider.lua"
 once "engine/components/colliders/circle_collider.lua"
+
+if DEBUG then
+	ValidateManifest()
+end
 
 
 function _init()
