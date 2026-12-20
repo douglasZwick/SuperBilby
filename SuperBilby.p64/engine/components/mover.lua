@@ -12,6 +12,7 @@ function Mover.New(owner, body, tilemapCollider)
 	local base = Component.New("Mover", owner)
 	---@class Mover
 	local inst = setmetatable(base, Mover)
+
 	-- Dependencies
 
 	inst.Body = body
@@ -30,7 +31,6 @@ function Mover.New(owner, body, tilemapCollider)
 	inst.Rising = false
 	inst.CoyoteDuration = 4 -- time in frames
 	inst.CoyoteTimer = 0
-	inst.TrackingTargetPos = vec(owner.Pos.x, owner.Pos.y) -- Pos tracked by CameraController
 	inst.LastGroundedY = 1/0	-- Most recent world Y coordinate at which this character was grounded
 	inst.AirJumpNumberAllowed = 1
 	inst.AirJumpNumberUsed = 0
@@ -39,17 +39,24 @@ function Mover.New(owner, body, tilemapCollider)
 end
 
 
+function Mover:Init()
+	local cameraTarget = self.Owner.CameraTarget --[[@as CameraTarget]]
+	if not cameraTarget then return end
+	cameraTarget:Set(self.Owner.Pos)
+end
+
+
 ---Intended to be called every frame by a controller of some stripe.
 ---Since it's called every frame, update-ish stuff can go in here, such as
 ---  timer incrementation and the like
----@param input_x number
----@param jump_requested boolean
----@param jump_held boolean
-function Mover:Move(input_x, jump_requested, jump_held)
+---@param inputX number
+---@param jumpRequested boolean
+---@param jumpHeld boolean
+function Mover:Move(inputX, jumpRequested, jumpHeld)
 	self:GroundCheck()
-	self:HandleMovement(input_x)
-	self:HandleJumping(jump_requested)
-	self:HandleRising(jump_held)
+	self:HandleMovement(inputX)
+	self:HandleJumping(jumpRequested)
+	self:HandleRising(jumpHeld)
 	self:UpdateTracking()
 	self:UpdateCoyoteTimer()
 end
@@ -95,7 +102,7 @@ function Mover:HandleMovement(inputX)
 		-- Use max and min appropriately to clamp x velocity at 0
 		if velX >= 0 then
 			velX = max(0, velX - self.Decel)
-		else -- self.vel.x < 0
+		else -- velX < 0
 			velX = min(0, velX + self.Decel)
 		end
 	-- Otherwise, use the 1D dot product to check input alignment with velocity
@@ -103,7 +110,7 @@ function Mover:HandleMovement(inputX)
 		-- Should NOT clamp, since the controller is actively trying to turn around
 		if velX >= 0 then
 			velX -= self.Decel
-		else -- self.vel.x < 0
+		else -- velX < 0
 			velX += self.Decel
 		end
 	end
@@ -162,10 +169,13 @@ function Mover:Jump()
 	
 	self.Grounded = false
 	self:BeginRising()
-	self:UpdateYTracking()
 	-- End the coyote timer, just in case it's running, by setting its value to
 	--   one more than its duration, just to be safe
 	self.CoyoteTimer = self.CoyoteDuration + 1
+
+	local cameraTarget = self.Owner.CameraTarget --[[@as CameraTarget]]
+	if not cameraTarget then return end
+		self:UpdateYTracking(cameraTarget)
 end
 
 
@@ -201,28 +211,33 @@ end
 
 
 function Mover:UpdateTracking()
-	self:UpdateXTracking()
+	local cameraTarget = self.Owner.CameraTarget --[[@as CameraTarget]]
+	if not cameraTarget then return end
+
+	self:UpdateXTracking(cameraTarget)
 	
 	local posY = self.Owner.Pos.y
 
 	if self.Grounded then
 		self.LastGroundedY = posY
-		self:UpdateYTracking()
+		self:UpdateYTracking(cameraTarget)
 	else
 		if posY < self.LastGroundedY then
-			self:UpdateYTracking()
+			self:UpdateYTracking(cameraTarget)
 		end
 	end
 end
 
 
-function Mover:UpdateXTracking()
-	self.TrackingTargetPos.x = self.Owner.Pos.x
+---@param cameraTarget CameraTarget
+function Mover:UpdateXTracking(cameraTarget)
+	cameraTarget:SetX(self.Owner.Pos.x)
 end
 
 
-function Mover:UpdateYTracking()
-	self.TrackingTargetPos.y = self.Owner.Pos.y
+---@param cameraTarget CameraTarget
+function Mover:UpdateYTracking(cameraTarget)
+	cameraTarget:SetY(self.Owner.Pos.y)
 end
 
 

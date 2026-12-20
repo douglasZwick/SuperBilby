@@ -1,7 +1,7 @@
 ---@class Space : System
 Space = {
   List = {}, ---@type Cog[]
-  DebugDrawEnabled = false
+  DebugDrawEnabled = true
 }
 setmetatable(Space, System)
 
@@ -25,11 +25,12 @@ function Space:Init()
   --#region Hard-coded stuff
   -- Create the hard-coded hero cog
   local hero = self:Create("Hero")
-  hero.Aabb.L = -Const.TILE_HALF
-  hero.Aabb.B = 0
-  hero.Aabb.R = Const.TILE_HALF
-  hero.Aabb.T = Const.TILE_SIZE
-
+  hero.Aabb.L = 0 - Const.TILE_HALF
+  hero.Aabb.B = 0 - Const.TILE_HALF
+  hero.Aabb.R = Const.TILE_HALF - 0
+  hero.Aabb.T = Const.TILE_HALF - 0
+  
+  --[[
   -- Create and add the hero's components
   local body = hero:Add(Body.New(hero))
   local tilemapCollider = hero:Add(TilemapCollider.New(hero, body))
@@ -43,6 +44,24 @@ function Space:Init()
   sprite.TileIndex = 1
   local eyes = hero:Add(Eyes.New(hero, facer, health))
   eyes.Offset.x, eyes.Offset.y = sprite.Offset.x, sprite.Offset.y
+  ]]
+
+  local body = hero:Add(Body.New(hero))
+  body.GravityScale = 0
+  hero:Add(TilemapCollider.New(hero, body))
+  local cameraTarget = hero:Add(CameraTarget.New(hero))
+  local fourWayMover = hero:Add(FourWayMover.New(hero, body))
+  hero:Add(FourWayController.New(hero, fourWayMover))
+  hero:Add(CameraController.New(hero, cameraTarget))
+  -- local sprite = hero:Add(Sprite.New(hero))
+  -- sprite.TileIndex = 62
+  -- sprite.Offset.x = -Const.TILE_HALF
+  -- sprite.Offset.y = Const.TILE_HALF
+  local circleCollider = hero:Add(CircleCollider.New(hero))
+  circleCollider.Radius = Const.TILE_HALF
+  local circleGraphic = hero:Add(CircleGraphic.New(hero))
+  circleGraphic.Radius = Const.TILE_HALF
+  circleGraphic.ColorIndex = 10
 
   local heroPos = GetWorldStartPos()
   hero.Pos = heroPos

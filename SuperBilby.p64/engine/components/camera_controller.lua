@@ -1,28 +1,23 @@
-	---@class CameraController : Component
+---@class CameraController : Component
 CameraController = {}
 CameraController.__index = CameraController
 setmetatable(CameraController, Component)
 
 ---Constructs a new CameraController component
 ---@param owner Cog
----@param body Body
----@param mover Mover
----@param facer Facer
+---@param cameraTarget CameraTarget
 ---@return CameraController
-function CameraController.New(owner, body, mover, facer)
+function CameraController.New(owner, cameraTarget)
 	local base = Component.New("CameraController", owner)
 	---@class CameraController
 	local inst = setmetatable(base, CameraController)
+
 	-- Dependencies
 
-	inst.Body = body
-	inst.Mover = mover
-	inst.Facer = facer
+	inst.CameraTarget = cameraTarget
 	
-	local facingLeft = facer.FacingLeft
 	inst.FocusDistance = 6 * Const.TILE_SIZE
 	inst.Focus = vec(inst.FocusDistance, 0)
-	if facingLeft then inst.Focus.x = -inst.FocusDistance end
 	-- inst.FullFocus = { X = 6 * Const.TILE_SIZE, y = 0 }
 	inst.PrevCameraPos = vec(0, 0)
 	inst.Tightness = 0.1
@@ -30,25 +25,40 @@ function CameraController.New(owner, body, mover, facer)
 	inst.FocusMoveTimer = 0
 	inst.FocusMoveFrom = 0
 	inst.FocusMoveTo = 0
-	inst.PrevFacingLeft = facingLeft
+	inst.PrevFacingLeft = false
 
 	return inst
 end
 
 
 function CameraController:Init()
-	local focusWorldX = self.Focus.x + self.Mover.TrackingTargetPos.x
-	local focusWorldY = self.Focus.y + self.Mover.TrackingTargetPos.y
+	local focusWorldX = self.Focus.x + self.CameraTarget:GetX()
+	local focusWorldY = self.Focus.y + self.CameraTarget:GetY()
 	self.PrevCameraPos.x = focusWorldX
 	self.PrevCameraPos.y = focusWorldY
 	Cam:SetBounded(focusWorldX, focusWorldY)
+
+	local facer = self.Owner.Facer --[[@as Facer]]
+	if facer then
+		self.Focus.x = self.FocusDistance
+		
+		if facer.FacingLeft then
+			self.Focus.x *= -1
+		end
+
+		self.PrevFacingLeft = facer.FacingLeft
+	end
 end
 
 
 function CameraController:PostUpdate()
-	local facingL = self.Facer.FacingLeft
-	if facingL != self.PrevFacingLeft then
-		self:BeginFocusMove(facingL)
+	local facer = self.Owner.Facer --[[@as Facer]]
+	if facer then
+		local facingL = facer.FacingLeft
+		if facingL != self.PrevFacingLeft then
+			self:BeginFocusMove(facingL)
+		end
+		self.PrevFacingLeft = facingL
 	end
 
 	if self.FocusMoveTimer < self.FocusMoveDuration then
@@ -65,7 +75,6 @@ function CameraController:PostUpdate()
 	self:TrackY()
 	
 	self.PrevCameraPos.x, self.PrevCameraPos.y = Cam:GetXY()
-	self.PrevFacingLeft = facingL
 end
 
 
@@ -76,7 +85,7 @@ function CameraController:TrackX()
 	-- self.Focus.X = self.FullFocus.X * normalizedVelX
 
 	local prevX = self.PrevCameraPos.x
-	local focusWorldX = self.Focus.x + self.Mover.TrackingTargetPos.x
+	local focusWorldX = self.Focus.x + self.CameraTarget.TargetWorldPos.x
 	local camX = Lerp(prevX, focusWorldX, self.Tightness)
 	Cam:SetXBounded(camX)
 end
@@ -84,7 +93,7 @@ end
 
 function CameraController:TrackY()
 	local prevY = self.PrevCameraPos.y
-	local focusWorldY = self.Focus.y + self.Mover.TrackingTargetPos.y
+	local focusWorldY = self.Focus.y + self.CameraTarget.TargetWorldPos.y
 	local camY = Lerp(prevY, focusWorldY, self.Tightness)
 	Cam:SetYBounded(camY)
 end

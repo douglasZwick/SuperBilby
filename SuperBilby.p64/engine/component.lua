@@ -16,6 +16,7 @@ function Component.New(name, owner)
   
   inst.Name = name
   inst.Owner = assert(owner)
+  inst.DebugDrawEnabled = false
 
   return inst
 end

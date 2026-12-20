@@ -34,15 +34,19 @@ once "engine/components/tilemap_collider.lua"
 once "engine/components/mover.lua"
 once "engine/components/player_controller.lua"
 once "engine/components/camera_controller.lua"
+once "engine/components/camera_target.lua"
 once "engine/components/collider.lua"
 once "engine/components/graphical.lua"
 once "engine/components/facer.lua"
 once "engine/components/health.lua"
 once "engine/components/collector.lua"
+once "engine/components/four_way_mover.lua"
+once "engine/components/four_way_controller.lua"
 
 -- Graphicals
 once "engine/components/graphicals/sprite.lua"
 once "engine/components/graphicals/eyes.lua"
+once "engine/components/graphicals/circle_graphic.lua"
 
 -- Colliders
 once "engine/components/colliders/point_collider.lua"

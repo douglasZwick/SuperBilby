@@ -22,10 +22,15 @@ end
 function Body:GetVel() return self.Vel end
 function Body:GetX() return self.Vel.x end
 function Body:GetY() return self.Vel.y end
+function Body:GetXY() return self.Vel.x, self.Vel.y end
 ---@param vel Userdata
 function Body:SetVel(vel)
 	self.Vel.x = vel.x
 	self.Vel.y = vel.y
+end
+function Body:SetXY(velX, velY)
+	self.Vel.x = velX
+	self.Vel.y = velY
 end
 ---@param vel Userdata
 function Body:AddVel(vel)

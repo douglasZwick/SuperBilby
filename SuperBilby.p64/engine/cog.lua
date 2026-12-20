@@ -19,6 +19,10 @@ function Cog.New(space)
 
   inst.Pos = vec(0, 0)
 
+  -- Specifically for the cog itself; debug draw must be toggled individually
+  --   for each component, and that all happens independently of this flag
+  inst.DebugDrawEnabled = false
+
   return inst
 end
 
@@ -90,10 +94,19 @@ end
 
 ---Calls all the cog's components' DebugDraw methods
 function Cog:DebugDraw()
-  GraphicsSystem:DrawPoint(self.Pos.x, self.Pos.y, GraphicsSystem.PausableColorIndex)
+  if self.DebugDrawEnabled then
+    local x0 = self:GetWorldL()
+    local y0 = self:GetWorldT()
+    local x1 = self:GetWorldR()
+    local y1 = self:GetWorldB()
+    GraphicsSystem:DrawRect(x0, y0, x1, y1, GraphicsSystem.PausableColorIndex)
+    GraphicsSystem:DrawPoint(self.Pos.x, self.Pos.y, GraphicsSystem.PausableColorIndex)
+  end
 
   for _, component in ipairs(self.Components) do
-    component:DebugDraw()
+    if component.DebugDrawEnabled then
+      component:DebugDraw()
+    end
   end
 end
 

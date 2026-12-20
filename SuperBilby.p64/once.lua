@@ -67,9 +67,9 @@ function ValidateManifest()
 	local bold   = "\27[1m"
 	local reset  = "\27[0m"
 
-	printh(blue .. bold .. "  ----------------------------------  " .. reset)
-	printh(blue .. bold .. "  --   VALIDATING FILE MANIFEST   --  " .. reset)
-	printh(blue .. bold .. "  --                              --  " .. reset)
+	printh(blue .. bold .. "------------------------------------" .. reset)
+	printh(blue .. bold .. "--    VALIDATING FILE MANIFEST    --" .. reset)
+	printh(blue .. bold .. "--                                --" .. reset)
 
 	local function PrintStat(label, value, color, suffix)
 		printh(
@@ -103,6 +103,6 @@ function ValidateManifest()
 			.. dimyel .. dir .. yellow .. bold .. filename .. reset)
 	end
 
-	printh(blue .. bold .. "  --                              --  " .. reset)
-	printh(blue .. bold .. "  ----------------------------------  " .. reset)
+	printh(blue .. bold .. "--                                --" .. reset)
+	printh(blue .. bold .. "------------------------------------" .. reset)
 end

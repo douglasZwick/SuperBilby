@@ -20,3 +20,16 @@ end
 
 function CircleCollider:GetWorldCenterX() return self.Owner.Pos.x + self.Offset.x end
 function CircleCollider:GetWorldCenterY() return self.Owner.Pos.y + self.Offset.y end
+
+
+-- function CircleCollider:Update()
+--   if IM.Pr(4) then
+--     self.DebugDrawEnabled = not self.DebugDrawEnabled
+--   end
+-- end
+
+
+function CircleCollider:DebugDraw()
+  local worldX, worldY = self:GetWorldCenterX(), self:GetWorldCenterY()
+  GraphicsSystem:DrawCircle(worldX, worldY, self.Radius, GraphicsSystem.PausableColorIndex)
+end

@@ -107,9 +107,24 @@ end
 -- end
 
 
-function GraphicsSystem:DrawCircle(x, y, r, colorIndex)
+function GraphicsSystem:DrawRect(x0, y0, x1, y1, colorIndex, filled)
+  local screenX0, screenY0 = GraphicsSystem.WorldToScreenXY(x0, y0)
+  local screenX1, screenY1 = GraphicsSystem.WorldToScreenXY(x1, y1)
+  if filled then
+    rectfill(screenX0, screenY0, screenX1, screenY1, colorIndex)
+  else
+    rect(screenX0, screenY0, screenX1, screenY1, colorIndex)
+  end
+end
+
+
+function GraphicsSystem:DrawCircle(x, y, r, colorIndex, filled)
   local screenX, screenY = GraphicsSystem.WorldToScreenXY(x, y)
-  circ(screenX, screenY, r, colorIndex)
+  if filled then
+    circfill(screenX, screenY, r, colorIndex)
+  else
+    circ(screenX, screenY, r, colorIndex)
+  end
 end
 
 

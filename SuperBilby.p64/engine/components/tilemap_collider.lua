@@ -1,7 +1,4 @@
-local tile = Const.TILE_SIZE
-local half = Const.TILE_HALF
 local e = 1e-3	-- small epsilon, applied to keep hotspots inside this object
-local corner = 4
 
 ---@class Hotspot
 ---@field X number
@@ -32,19 +29,19 @@ function TilemapCollider.New(owner, body)
 	---@class TilemapCollider
 	local inst = setmetatable(base, TilemapCollider)
 
+	inst.CornerSize = 4
 	---@type HotspotOctet
 	inst.Hotspots = {	-- px relative to the owner's origin
-		RB = { X = half - e, Y = corner, Triggered = false },
-		RT = { X = half - e, Y = tile - corner, Triggered = false },
-		TR = { X = half - corner, Y = tile - e, Triggered = false },
-		TL = { X = corner - half, Y = tile - e, Triggered = false },
-		LT = { X = e - half, Y = tile - corner, Triggered = false },
-		LB = { X = e - half, Y = corner, Triggered = false },
-		BL = { X = corner - half, Y = e, Triggered = false },
-		BR = { X = half - corner, Y = e, Triggered = false },
+		RB = { X = 0, Y = 0, Triggered = false },
+		RT = { X = 0, Y = 0, Triggered = false },
+		TR = { X = 0, Y = 0, Triggered = false },
+		TL = { X = 0, Y = 0, Triggered = false },
+		LT = { X = 0, Y = 0, Triggered = false },
+		LB = { X = 0, Y = 0, Triggered = false },
+		BL = { X = 0, Y = 0, Triggered = false },
+		BR = { X = 0, Y = 0, Triggered = false },
 	}
 	inst.CancelUpwardVelocityOnSnapDown = true
-	inst.DebugDrawHotspots = false
 
 	inst.Body = body
 
@@ -62,25 +59,61 @@ function TilemapCollider:Detached()
 end
 
 
+function TilemapCollider:Init()
+	self:SetUpAllHotspots()
+end
+
+
+function TilemapCollider:SetUpAllHotspots()
+	local r = self.Owner.Aabb.R
+	local t = self.Owner.Aabb.T
+	local l = self.Owner.Aabb.L
+	local b = self.Owner.Aabb.B
+	local c = self.CornerSize
+	self:SetUpHotspot(self.Hotspots.RB, r, b,  0,  c)
+	self:SetUpHotspot(self.Hotspots.RT, r, t,  0, -c)
+	self:SetUpHotspot(self.Hotspots.TR, r, t, -c,  0)
+	self:SetUpHotspot(self.Hotspots.TL, l, t,  c,  0)
+	self:SetUpHotspot(self.Hotspots.LT, l, t,  0, -c)
+	self:SetUpHotspot(self.Hotspots.LB, l, b,  0,  c)
+	self:SetUpHotspot(self.Hotspots.BL, l, b,  c,  0)
+	self:SetUpHotspot(self.Hotspots.BR, r, b, -c,  0)
+end
+
+
+---@param hs Hotspot
+function TilemapCollider:SetUpHotspot(hs, refX, refY, offsetX, offsetY)
+	hs.X = refX + offsetX
+	hs.Y = refY + offsetY
+end
+
+
+---@param cornerSize number
+function TilemapCollider:SetCornerSize(cornerSize)
+	self.CornerSize = cornerSize
+	self:SetUpAllHotspots()
+end
+
+
 ---Gets the world X coord of this object's L side
 ---@return number
 function TilemapCollider:GetWorldL()
-	return self.Owner.Pos.x - Const.TILE_HALF
+	return self:GetHotspotWorldX(self.Hotspots.LB)
 end
 ---Gets the world X coord of this object's R side
 ---@return number
 function TilemapCollider:GetWorldR()
-	return self.Owner.Pos.x + Const.TILE_HALF
+	return self:GetHotspotWorldX(self.Hotspots.RB)
 end
 ---Gets the world Y coord of this object's B side
 ---@return number
 function TilemapCollider:GetWorldB()
-	return self.Owner.Pos.y
+	return self:GetHotspotWorldY(self.Hotspots.BL)
 end
 ---Gets the world Y coord of this object's T side
 ---@return number
 function TilemapCollider:GetWorldT()
-	return self.Owner.Pos.y + Const.TILE_SIZE
+	return self:GetHotspotWorldY(self.Hotspots.TL)
 end
 
 
@@ -133,6 +166,15 @@ end
 ---@return number
 function TilemapCollider:GetHotspotWorldY(hs)
 	return self.Owner.Pos.y + hs.Y
+end
+
+
+---Gets the world XY coords of the given hotspot
+---@param hs Hotspot
+---@return number
+---@return number
+function TilemapCollider:GetHotspotWorldXY(hs)
+	return self.Owner.Pos.x + hs.X, self.Owner.Pos.y + hs.Y
 end
 
 
@@ -274,11 +316,9 @@ end
 
 
 ---Draws the given hotspot. Called from DebugDraw only if the relevant debug draw flag is set
----@param pos Userdata
 ---@param hs Hotspot
-local function DrawHotspot(pos, hs)
-	local x = pos.x + hs.X
-	local y = pos.y + hs.Y
+function TilemapCollider:DrawHotspot(hs)
+	local x, y = self:GetHotspotWorldXY(hs)
 	local circleColor = 2
 	local dotColor = 12
 	if hs.Triggered then
@@ -296,13 +336,11 @@ end
 ---Draws all of this object's hotspots
 function TilemapCollider:DrawHotspots()
 	for _, hs in pairs(self.Hotspots) do
-		DrawHotspot(self.Owner.Pos, hs)
+		self:DrawHotspot(hs)
 	end
 end
 
 
 function TilemapCollider:DebugDraw()
-	if self.DebugDrawHotspots then
-		self:DrawHotspots()
-	end
+	self:DrawHotspots()
 end

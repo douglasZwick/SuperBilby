@@ -12,3 +12,4 @@ USERDATA = {}
 ---@alias SfxTable integer[]
 
 ---@alias Aabb { R: number, T: number, L: number, B: number }
+---@alias Circle { X: number, Y: number, R: number }

@@ -1,9 +1,8 @@
-local cameraMountHeight = 20
 ---@class Cam
 Cam = {
 	Name = "cam",
 	Pos = vec(0, 0),
-	Offset = vec(0, cameraMountHeight),
+	Offset = vec(0, 0),
 	Size = vec(-1, -1),
 	Half = vec(-1, -1),
 }
