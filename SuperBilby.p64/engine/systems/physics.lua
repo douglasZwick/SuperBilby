@@ -1,5 +1,5 @@
----@class PhysicsSystem : System
-PhysicsSystem = {
+---@class Physics : System
+Physics = {
   StaticList = {}, ---@type Collider[]
   DynamicList = {}, ---@type Collider[]
   BodyList = {}, ---@type Body[]
@@ -13,10 +13,10 @@ PhysicsSystem = {
   ---@type table<ClassTable, InnerTestGroup>
   CollisionTestFunctions = {},
 }
-setmetatable(PhysicsSystem, System)
+setmetatable(Physics, System)
 
 
----@alias TestFunction fun(self: PhysicsSystem, a: Collider, b: Collider): boolean
+---@alias TestFunction fun(self: Physics, a: Collider, b: Collider): boolean
 ---@alias ClassTable table
 ---@alias InnerTestGroup table<ClassTable, TestFunction>
 
@@ -27,7 +27,7 @@ setmetatable(PhysicsSystem, System)
 ---@param classA ClassTable
 ---@param classB ClassTable
 ---@param testFunction TestFunction
-function PhysicsSystem:RegisterTestFunction(classA, classB, testFunction)
+function Physics:RegisterTestFunction(classA, classB, testFunction)
   local testFunctions = self.CollisionTestFunctions
 
   testFunctions[classA] = testFunctions[classA] or {}
@@ -42,7 +42,7 @@ function PhysicsSystem:RegisterTestFunction(classA, classB, testFunction)
 end
 
 
-function PhysicsSystem:Init()
+function Physics:Init()
   self:RegisterTestFunction(PointCollider,  PointCollider,  self.PointColliderVsPointCollider)
   self:RegisterTestFunction(PointCollider,  AabbCollider,   self.PointColliderVsAabbCollider)
   self:RegisterTestFunction(PointCollider,  CircleCollider, self.PointColliderVsCircleCollider)
@@ -54,35 +54,47 @@ end
 
 ---Adds the given collider to the system
 ---@param collider Collider
-function PhysicsSystem:AddCollider(collider)
+---@return Collider
+function Physics:AddCollider(collider)
   local list = collider:IsDynamic() and self.DynamicList or self.StaticList
   add(list, collider)
+  return collider
 end
 
 
 ---Finds the given collider and removes it from its list
 ---@param collider Collider
-function PhysicsSystem:RemoveCollider(collider)
+---@return Collider
+function Physics:RemoveCollider(collider)
   local list = collider:IsDynamic() and self.DynamicList or self.StaticList
   local count = #list
   for i = 1, count do
     if list[i].Id == collider.Id then
       list[i] = list[count]
       list[count] = nil
-      return
+      return collider
     end
   end
+  return collider
+end
+
+
+---Pulls the given collider from the system and re-registers it. Used when a collider's dynamic state changes so that it can be moved into the correct list.
+---@param collider Collider
+function Physics:ReregisterCollider(collider)
+  self:AddCollider(self:RemoveCollider(collider))
+  return collider
 end
 
 
 ---Adds the given body to the system
 ---@param body Body
-function PhysicsSystem:AddBody(body)
+function Physics:AddBody(body)
   add(self.BodyList, body)
 end
 
 
-function PhysicsSystem:RemoveBody(body)
+function Physics:RemoveBody(body)
   local count = #self.BodyList
   for i = 1, count do
     if self.BodyList[i].Id == body.Id then
@@ -94,12 +106,12 @@ function PhysicsSystem:RemoveBody(body)
 end
 
 
-function PhysicsSystem:AddTilemapCollider(tilemapCollider)
+function Physics:AddTilemapCollider(tilemapCollider)
   add(self.TilemapColliderList, tilemapCollider)
 end
 
 
-function PhysicsSystem:RemoveTilemapCollider(tilemapCollider)
+function Physics:RemoveTilemapCollider(tilemapCollider)
   local count = #self.TilemapColliderList
   for i = 1, count do
     if self.TilemapColliderList[i].Id == tilemapCollider.Id then
@@ -113,7 +125,7 @@ end
 --#endregion
 
 
-function PhysicsSystem:Update()
+function Physics:Update()
   self:ApplyGravity()
 
   self:IntegrateHorizontally()
@@ -128,7 +140,7 @@ end
 
 --#region Dynamics
 
-function PhysicsSystem:ApplyGravity()
+function Physics:ApplyGravity()
   for _, body in ipairs(self.BodyList) do
     local gravity = self.Gravity * body.GravityScale
     body.Vel.y = max(body.Vel.y + gravity, body.TerminalVel)
@@ -140,28 +152,28 @@ end
 
 --#region Kinematics
 
-function PhysicsSystem:IntegrateHorizontally()
+function Physics:IntegrateHorizontally()
   for _, body in ipairs(self.BodyList) do
     body.Owner.Pos.x += body.Vel.x
   end
 end
 
 
-function PhysicsSystem:TilemapXUpdate()
+function Physics:TilemapXUpdate()
   for _, tilemapCollider in ipairs(self.TilemapColliderList) do
     tilemapCollider:CollisionXUpdate()
   end
 end
 
 
-function PhysicsSystem:IntegrateVertically()
+function Physics:IntegrateVertically()
   for _, body in ipairs(self.BodyList) do
     body.Owner.Pos.y += body.Vel.y
   end
 end
 
 
-function PhysicsSystem:TilemapYUpdate()
+function Physics:TilemapYUpdate()
   for _, tilemapCollider in ipairs(self.TilemapColliderList) do
     tilemapCollider:CollisionYUpdate()
   end
@@ -172,7 +184,7 @@ end
 
 --#region Collision Checking
 
-function PhysicsSystem:CheckCollisions()
+function Physics:CheckCollisions()
   local dynamicCount = #self.DynamicList
   
   for i = 1, dynamicCount do
@@ -192,24 +204,24 @@ end
 ---Checks for collision between two colliders, taking any appropriate action
 ---@param a Collider
 ---@param b Collider
-function PhysicsSystem:CheckCollisionBetween(a, b)
+function Physics:CheckCollisionBetween(a, b)
   if self:Test(a, b) then
     if a:ContactExistsWith(b) then
       if self.DispatchPersistedEvents then
-        self:AddCurrentEvent(a, b, PhysicsSystem.PersistCollision)
-        self:AddCurrentEvent(b, a, PhysicsSystem.PersistCollision)
+        self:AddCurrentEvent(a, b, Physics.PersistCollision)
+        self:AddCurrentEvent(b, a, Physics.PersistCollision)
       end
     else
       a:AddContactWith(b)
       b:AddContactWith(a)
-      self:AddCurrentEvent(a, b, PhysicsSystem.StartCollision)
-      self:AddCurrentEvent(b, a, PhysicsSystem.StartCollision)
+      self:AddCurrentEvent(a, b, Physics.StartCollision)
+      self:AddCurrentEvent(b, a, Physics.StartCollision)
     end
   else
     a:RemoveContactWith(b)
     if b:RemoveContactWith(a) then
-      self:AddCurrentEvent(a, b, PhysicsSystem.EndCollision)
-      self:AddCurrentEvent(b, a, PhysicsSystem.EndCollision)
+      self:AddCurrentEvent(a, b, Physics.EndCollision)
+      self:AddCurrentEvent(b, a, Physics.EndCollision)
     end
   end
 end
@@ -219,10 +231,10 @@ end
 ---@param a Collider
 ---@param b Collider
 ---@return boolean
-function PhysicsSystem:Test(a, b)
+function Physics:Test(a, b)
   local classA, classB = getmetatable(a), getmetatable(b)
   local testFunction = self.CollisionTestFunctions[classA][classB]
-  return testFunction(a, b)
+  return testFunction(self, a, b)
 end
 
 
@@ -233,7 +245,7 @@ end
 ---@param by number
 ---@param epsilon? number
 ---@return boolean
-function PhysicsSystem:PointVsPoint(ax, ay, bx, by, epsilon)
+function Physics:PointVsPoint(ax, ay, bx, by, epsilon)
   epsilon = epsilon or 1e-4
   if abs(ax - bx) > epsilon then return false end
   return abs(ay - by) <= epsilon
@@ -248,7 +260,7 @@ end
 ---@param bl number
 ---@param bb number
 ---@return boolean
-function PhysicsSystem:PointVsAabb(ax, ay, br, bt, bl, bb)
+function Physics:PointVsAabb(ax, ay, br, bt, bl, bb)
   if ax > br then return false end
   if ax < bl then return false end
   if ay > bt then return false end
@@ -267,7 +279,7 @@ end
 ---@param bl number
 ---@param bb number
 ---@return boolean
-function PhysicsSystem:AabbVsAabb(ar, at, al, ab, br, bt, bl, bb)
+function Physics:AabbVsAabb(ar, at, al, ab, br, bt, bl, bb)
   if al > br then return false end
   if ar < bl then return false end
   if ab > bt then return false end
@@ -283,7 +295,7 @@ end
 ---@param by number
 ---@param br number
 ---@return boolean
-function PhysicsSystem:PointVsCircle(ax, ay, bx, by, br)
+function Physics:PointVsCircle(ax, ay, bx, by, br)
   local dx = bx - ax
   local dy = by - ay
   local dSq = dx * dx + dy * dy
@@ -301,7 +313,7 @@ end
 ---@param by number
 ---@param br number
 ---@return boolean
-function PhysicsSystem:AabbVsCircle(ar, at, al, ab, bx, by, br)
+function Physics:AabbVsCircle(ar, at, al, ab, bx, by, br)
   if self:PointVsAabb(bx, by, ar, at, al, ab) then return true end
 
   local px, py = bx, by -- projection point
@@ -322,7 +334,7 @@ end
 ---@param by number
 ---@param br number
 ---@return boolean
-function PhysicsSystem:CircleVsCircle(ax, ay, ar, bx, by, br)
+function Physics:CircleVsCircle(ax, ay, ar, bx, by, br)
   local dx = bx - ax
   local dy = by - ay
   local dSq = dx * dx + dy * dy
@@ -336,7 +348,7 @@ end
 ---@param a PointCollider
 ---@param b PointCollider
 ---@return boolean
-function PhysicsSystem:PointColliderVsPointCollider(a, b)
+function Physics:PointColliderVsPointCollider(a, b)
   return self:PointVsPoint(a:GetWorldX(), a:GetWorldY(), b:GetWorldX(), b:GetWorldY())
 end
 
@@ -345,7 +357,7 @@ end
 ---@param a PointCollider
 ---@param b AabbCollider
 ---@return boolean
-function PhysicsSystem:PointColliderVsAabbCollider(a, b)
+function Physics:PointColliderVsAabbCollider(a, b)
   return self:PointVsAabb(a:GetWorldX(), a:GetWorldY(),
                           b:GetWorldR(), b:GetWorldT(), b:GetWorldL(), b:GetWorldB())
 end
@@ -355,7 +367,7 @@ end
 ---@param a AabbCollider
 ---@param b AabbCollider
 ---@return boolean
-function PhysicsSystem:AabbColliderVsAabbCollider(a, b)
+function Physics:AabbColliderVsAabbCollider(a, b)
   return self:AabbVsAabb(a:GetWorldR(), a:GetWorldT(), a:GetWorldL(), a:GetWorldB(),
                          b:GetWorldR(), b:GetWorldT(), b:GetWorldL(), b:GetWorldB())
 end
@@ -365,7 +377,7 @@ end
 ---@param a PointCollider
 ---@param b CircleCollider
 ---@return boolean
-function PhysicsSystem:PointColliderVsCircleCollider(a, b)
+function Physics:PointColliderVsCircleCollider(a, b)
   return self:PointVsCircle(a:GetWorldX(), a:GetWorldY(),
                             b:GetWorldCenterX(), b:GetWorldCenterY(), b.Radius)
 end
@@ -375,7 +387,7 @@ end
 ---@param a AabbCollider
 ---@param b CircleCollider
 ---@return boolean
-function PhysicsSystem:AabbColliderVsCircleCollider(a, b)
+function Physics:AabbColliderVsCircleCollider(a, b)
   return self:AabbVsCircle(a:GetWorldR(), a:GetWorldT(), a:GetWorldL(), a:GetWorldB(),
                            b:GetWorldCenterX(), b:GetWorldCenterY(), b.Radius)
 end
@@ -385,7 +397,7 @@ end
 ---@param a CircleCollider
 ---@param b CircleCollider
 ---@return boolean
-function PhysicsSystem:CircleColliderVsCircleCollider(a, b)
+function Physics:CircleColliderVsCircleCollider(a, b)
   return self:CircleVsCircle(a:GetWorldCenterX(), a:GetWorldCenterY(), a.Radius,
                              b:GetWorldCenterX(), b:GetWorldCenterY(), b.Radius)
 end
@@ -395,7 +407,7 @@ end
 ---@param this Collider
 ---@param that Collider
 ---@param handler CollisionEventHandler
-function PhysicsSystem:AddCurrentEvent(this, that, handler)
+function Physics:AddCurrentEvent(this, that, handler)
   add(self.CurrentEvents, { This = this, That = that, Handler = handler })
 end
 
@@ -407,7 +419,7 @@ end
 ---Adds a pending CollisionEnded event for each contact held by the **given collider
 ---that has been detached this frame**
 ---@param detachedCollider Collider
-function PhysicsSystem:IdentifyPendingEvents(detachedCollider)
+function Physics:IdentifyPendingEvents(detachedCollider)
   for other, _ in pairs(detachedCollider.Contacts) do
     self:AddPendingEvent(other, detachedCollider)
   end
@@ -417,15 +429,15 @@ end
 ---Pushes a new CollisionEnded event onto the back of the queue for the previous frame. **Should be used only for destruction or detachment.**
 ---@param this Collider
 ---@param that Collider
-function PhysicsSystem:AddPendingEvent(this, that)
-  add(self.PendingEvents, { This = this, That = that, Handler = PhysicsSystem.EndCollision })
+function Physics:AddPendingEvent(this, that)
+  add(self.PendingEvents, { This = this, That = that, Handler = Physics.EndCollision })
 end
 -- CONSIDER:
 --   Currently it seems that the only valid route to getting an event pushed into the Pending queue
 --   is if it's a CollisionEnded event, but at present I'm only like 98% confident of that.
 
 
-function PhysicsSystem:ProcessEvents()
+function Physics:ProcessEvents()
   -- First proccess any pending events that were generated by
   --   destruction or detachment in the previous frame
   self:ProcessEventsForQueue(self.PendingEvents, true)
@@ -437,7 +449,7 @@ end
 ---Process all collision events that are present in the given queue
 ---@param queue CollisionEvent[]
 ---@param terminated boolean
-function PhysicsSystem:ProcessEventsForQueue(queue, terminated)
+function Physics:ProcessEventsForQueue(queue, terminated)
   for i = 1, #queue do
     local event = queue[i]
     event.Handler(self, event.This, event.That, terminated)
@@ -448,7 +460,7 @@ end
 ---Begins a new collision between the two colliders. Calls CollisionStarted for each
 ---@param this Collider
 ---@param that Collider
-function PhysicsSystem:StartCollision(this, that)
+function Physics:StartCollision(this, that)
   this.Owner:CollisionStarted(that)
 end
 
@@ -456,7 +468,7 @@ end
 ---Maintains an existing collision between the two colliders. Calls CollisionPersisted for each
 ---@param this Collider
 ---@param that Collider
-function PhysicsSystem:PersistCollision(this, that)
+function Physics:PersistCollision(this, that)
   this.Owner:CollisionPersisted(that)
 end
 
@@ -465,7 +477,7 @@ end
 ---@param this Collider
 ---@param that Collider
 ---@param terminated boolean Whether this collision ended because the other collider was detached
-function PhysicsSystem:EndCollision(this, that, terminated)
+function Physics:EndCollision(this, that, terminated)
   this.Owner:CollisionEnded(that, terminated)
 end
 
@@ -502,4 +514,4 @@ end
 ---@field That Collider
 ---@field Handler CollisionEventHandler
 
----@alias CollisionEventHandler fun(self: PhysicsSystem, a: Collider, b: Collider, terminated: boolean?)
+---@alias CollisionEventHandler fun(self: Physics, a: Collider, b: Collider, terminated: boolean?)

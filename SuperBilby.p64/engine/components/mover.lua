@@ -5,18 +5,18 @@ setmetatable(Mover, Component)
 
 ---Constructs a new Mover component
 ---@param owner Cog
----@param body Body
----@param tilemapCollider TilemapCollider
 ---@return Mover
-function Mover.New(owner, body, tilemapCollider)
+function Mover.New(owner)
 	local base = Component.New("Mover", owner)
 	---@class Mover
+	---@field Body Body
+	---@field TilemapCollider TilemapCollider
 	local inst = setmetatable(base, Mover)
 
-	-- Dependencies
-
-	inst.Body = body
-	inst.TilemapCollider = tilemapCollider
+	inst.Dependencies = {
+		"Body",
+		"TilemapCollider",
+	}
 
 	inst.SpeedMax = 3
 	inst.Accel = 2.0 / 16.0
@@ -40,7 +40,7 @@ end
 
 
 function Mover:Init()
-	local cameraTarget = self.Owner.CameraTarget --[[@as CameraTarget]]
+	local cameraTarget = self.Owner.CameraTarget
 	if not cameraTarget then return end
 	cameraTarget:Set(self.Owner.Pos)
 end
@@ -254,17 +254,17 @@ end
 
 
 function Mover:PlayJumpSfx()
-	AudioSystem:PlaySfx(AudioSystem.Sfx.Jump)
+	Audio:PlaySfx(Audio.Sfx.Jump)
 end
 
 
 function Mover:PlayAirJumpSfx()
-	AudioSystem:PlaySfx(AudioSystem.Sfx.AirJump)
+	Audio:PlaySfx(Audio.Sfx.AirJump)
 end
 
 
 function Mover:PlayLandSfx()
-	AudioSystem:PlaySfx(AudioSystem.Sfx.Land)
+	Audio:PlaySfx(Audio.Sfx.Land)
 end
 
 
@@ -273,3 +273,7 @@ end
 -- 	local xy = "(" .. x .. ", " .. y .. ")"
 -- 	Debug.Log("I am now at " .. xy)
 -- end
+
+
+---@class Cog
+---@field Mover? Mover

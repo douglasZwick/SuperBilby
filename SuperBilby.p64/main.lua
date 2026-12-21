@@ -16,16 +16,15 @@ once "engine/system.lua"
 once "engine/counted_object.lua"
 once "engine/cog.lua"
 once "engine/component.lua"
-once "engine/debug_draw.lua"
 once "engine/camera.lua"
 once "engine/maps.lua"
 once "engine/tiles.lua"
 
 -- Systems
 once "engine/systems/input.lua"
-once "engine/systems/graphics_system.lua"
-once "engine/systems/audio_system.lua"
-once "engine/systems/physics_system.lua"
+once "engine/systems/graphics.lua"
+once "engine/systems/audio.lua"
+once "engine/systems/physics.lua"
 once "engine/systems/space.lua"
 
 -- Base components
@@ -46,12 +45,18 @@ once "engine/components/four_way_controller.lua"
 -- Graphicals
 once "engine/components/graphicals/sprite.lua"
 once "engine/components/graphicals/eyes.lua"
+once "engine/components/graphicals/point_graphic.lua"
+once "engine/components/graphicals/aabb_graphic.lua"
 once "engine/components/graphicals/circle_graphic.lua"
 
 -- Colliders
 once "engine/components/colliders/point_collider.lua"
 once "engine/components/colliders/aabb_collider.lua"
 once "engine/components/colliders/circle_collider.lua"
+
+-- Prefabs
+Prefabs = {}
+once "resources/prefabs/platformer_hero.prefab.lua"
 
 if DEBUG then
 	ValidateManifest()

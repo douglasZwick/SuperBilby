@@ -42,3 +42,7 @@ end
 function CameraTarget:SetXY(worldX, worldY)
   self.TargetWorldPos.x, self.TargetWorldPos.y = worldX, worldY
 end
+
+
+---@class Cog
+---@field CameraTarget? CameraTarget

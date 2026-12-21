@@ -8,14 +8,15 @@ Cog.__index = Cog
 function Cog.New(space)
   local base = CountedObject.New()
   ---@class Cog
-  ---@field [string] Component
   local inst = setmetatable(base, Cog)
   inst.Space = space
   inst.Name = "Cog"
+  inst.Initialized = false
   inst.Persistent = false
   inst.Marked = false
   inst.Components = {} ---@type Component[]
-  inst.Aabb = { R = 0, T = 0, L = 0, B = 0 }
+  inst.Aabb = { R =  Const.TILE_HALF, T =  Const.TILE_HALF,
+                L = -Const.TILE_HALF, B = -Const.TILE_HALF }
 
   inst.Pos = vec(0, 0)
 
@@ -63,15 +64,24 @@ end
 ---Initializes the cog and all its components
 function Cog:Init()
   for _, component in ipairs(self.Components) do
-    component:Init()
+    component:ResolveDependencies()
   end
+
+  for _, component in ipairs(self.Components) do
+    component:Init()
+    component.Initialized = true
+  end
+
+  self.Initialized = true
 end
 
 
 ---Calls all the cog's components' Update methods
 function Cog:Update()
   for _, component in ipairs(self.Components) do
-    component:Update()
+    if component.Enabled then
+      component:Update()
+    end
   end
 end
 
@@ -79,7 +89,9 @@ end
 ---Calls all the cog's components' PostUpdate methods
 function Cog:PostUpdate()
   for _, component in ipairs(self.Components) do
-    component:PostUpdate()
+    if component.Enabled then
+      component:PostUpdate()
+    end
   end
 end
 
@@ -87,7 +99,9 @@ end
 ---Calls all the cog's components' FinalUpdate methods
 function Cog:FinalUpdate()
   for _, component in ipairs(self.Components) do
-    component:FinalUpdate()
+    if component.Enabled then
+      component:FinalUpdate()
+    end
   end
 end
 
@@ -99,12 +113,12 @@ function Cog:DebugDraw()
     local y0 = self:GetWorldT()
     local x1 = self:GetWorldR()
     local y1 = self:GetWorldB()
-    GraphicsSystem:DrawRect(x0, y0, x1, y1, GraphicsSystem.PausableColorIndex)
-    GraphicsSystem:DrawPoint(self.Pos.x, self.Pos.y, GraphicsSystem.PausableColorIndex)
+    Graphics:DrawRect(x0, y0, x1, y1, Graphics.PausableColorIndex)
+    Graphics:DrawPoint(self.Pos.x, self.Pos.y, Graphics.PausableColorIndex)
   end
 
   for _, component in ipairs(self.Components) do
-    if component.DebugDrawEnabled then
+    if component.Enabled and component.DebugDrawEnabled then
       component:DebugDraw()
     end
   end
@@ -115,7 +129,9 @@ end
 ---@param collider Collider
 function Cog:CollisionStarted(collider)
   for _, component in ipairs(self.Components) do
-    component:CollisionStarted(collider)
+    if component.Enabled then
+      component:CollisionStarted(collider)
+    end
   end
 end
 
@@ -125,7 +141,9 @@ end
 ---@param collider Collider
 function Cog:CollisionPersisted(collider)
   for _, component in ipairs(self.Components) do
-    component:CollisionPersisted(collider)
+    if component.Enabled then
+      component:CollisionPersisted(collider)
+    end
   end
 end
 
@@ -135,7 +153,9 @@ end
 ---@param terminated boolean Whether this collision ended because the other collider was detached
 function Cog:CollisionEnded(collider, terminated)
   for _, component in ipairs(self.Components) do
-    component:CollisionEnded(collider, terminated)
+    if component.Enabled then
+      component:CollisionEnded(collider, terminated)
+    end
   end
 end
 

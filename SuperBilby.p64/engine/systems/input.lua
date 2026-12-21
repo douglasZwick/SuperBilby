@@ -12,6 +12,7 @@ Input = {
   Prev = {}, ---@type boolean[]
   Mode = InputMode.Default, ---@type InputMode
   -- put history stuff in here too
+  DebugPrintEnabled = true,
 }
 
 IM = Input
@@ -28,6 +29,10 @@ end
 function Input.PreUpdate()
   for i = 0, Const.INPUT_SIZE - 1 do
     Input.Curr[i] = btn(i) != false
+  end
+
+  if Input.DebugPrintEnabled then
+    Input.DebugPrint()
   end
 end
 
@@ -74,7 +79,9 @@ end
 function Input.DebugPrint()
   Debug.Log("-------------------------")
   Debug.Log("Curr:")
-  for key, value in pairs(Input.Curr) do
+  for i = 1, Const.INPUT_SIZE do
+    local key = i - 1
+    local value = IM.Curr[key]
     Debug.Log("  " .. tostring(key) .. " : " .. tostring(value))
   end
   Debug.Log("-------------------------")

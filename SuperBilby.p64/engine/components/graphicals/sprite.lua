@@ -20,5 +20,9 @@ end
 function Sprite:Draw()
   local x = self.Owner.Pos.x + self.Offset.x
   local y = self.Owner.Pos.y + self.Offset.y
-  GraphicsSystem:DrawSprite(self.TileIndex, x, y)
+  Graphics:DrawSprite(self.TileIndex, x, y)
 end
+
+
+---@class Cog
+---@field Sprite? Sprite

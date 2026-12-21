@@ -31,5 +31,9 @@ function CircleCollider:GetWorldCenterY() return self.Owner.Pos.y + self.Offset.
 
 function CircleCollider:DebugDraw()
   local worldX, worldY = self:GetWorldCenterX(), self:GetWorldCenterY()
-  GraphicsSystem:DrawCircle(worldX, worldY, self.Radius, GraphicsSystem.PausableColorIndex)
+  Graphics:DrawCircle(worldX, worldY, self.Radius, Graphics.PausableColorIndex)
 end
+
+
+---@class Cog
+---@field CircleCollider? CircleCollider

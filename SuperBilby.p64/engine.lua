@@ -22,7 +22,7 @@ function Engine.Init()
 
 	Debug.Log("Initializing Clockwork Engine...")
 
-  PhysicsSystem:Init()
+  Physics:Init()
   
   -- This handles all the initial loading and object creation, including the map, the hero, etc.
   Space:Load()
@@ -44,10 +44,10 @@ function Engine.Update()
   if not Engine.Paused or Engine.ShouldStep then
     IM.PreUpdate()
     
-    GraphicsSystem:Cls()
+    Graphics:Cls()
 
     Space:Update()
-    PhysicsSystem:Update()
+    Physics:Update()
   end
 end
 
@@ -57,10 +57,10 @@ function Engine.Draw()
     -- Maybe delete this...?
     Cam:PreDraw()
 
-    GraphicsSystem:Draw()
+    Graphics:Draw()
     Space:PostUpdate()
     
-    GraphicsSystem:IncrementPausableColorIndex()
+    Graphics:IncrementPausableColorIndex()
     Space:Prune()
 
     IM.PostUpdate()
@@ -69,7 +69,7 @@ function Engine.Draw()
   end
   
   Space:DebugDraw()
-  GraphicsSystem:IncrementCyclingColorIndex()
+  Graphics:IncrementCyclingColorIndex()
 
   Engine.ShouldStep = false
 end

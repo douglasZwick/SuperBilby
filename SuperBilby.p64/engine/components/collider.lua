@@ -13,6 +13,7 @@ function Collider.New(name, owner)
   local inst = setmetatable(base, Collider)
 
   inst.Offset = vec(0, 0)
+  -- **DO NOT SET DIRECTLY.** Call SetDynamic instead, so that this collider can be re-placed in the physics system's lists.
   inst.Dynamic = false
 
   ---@type table<Collider, boolean>
@@ -28,13 +29,20 @@ function Collider:IsDynamic()
 end
 
 
+function Collider:SetDynamic(dynamic)
+  if dynamic == self:IsDynamic() then return end
+  self.Dynamic = dynamic
+  Physics:ReregisterCollider(self)
+end
+
+
 function Collider:Attached()
-  PhysicsSystem:AddCollider(self)
+  Physics:AddCollider(self)
 end
 
 
 function Collider:Detached()
-  PhysicsSystem:RemoveCollider(self)
+  Physics:RemoveCollider(self)
 end
 
 

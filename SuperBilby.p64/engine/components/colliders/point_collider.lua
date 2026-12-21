@@ -18,3 +18,7 @@ end
 
 function PointCollider:GetWorldX() return self.Owner.Pos.x + self.Offset.x end
 function PointCollider:GetWorldY() return self.Owner.Pos.y + self.Offset.y end
+
+
+---@class Cog
+---@field PointCollider? PointCollider

@@ -16,3 +16,7 @@ function Health.New(owner)
 
   return inst
 end
+
+
+---@class Cog
+---@field Health? Health

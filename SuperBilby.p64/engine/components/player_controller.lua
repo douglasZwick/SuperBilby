@@ -5,17 +5,18 @@ setmetatable(PlayerController, Component)
 
 ---Constructs a new PlayerController component
 ---@param owner Cog
----@param mover Mover
----@param facer Facer
 ---@return PlayerController
-function PlayerController.New(owner, mover, facer)
+function PlayerController.New(owner)
 	local base = Component.New("PlayerController", owner)
 	---@class PlayerController
+	---@field Mover Mover
+	---@field Facer Facer
 	local inst = setmetatable(base, PlayerController)
-	-- Dependencies
 
-	inst.Mover = mover
-	inst.Facer = facer
+	inst.Dependencies = {
+		"Mover",
+		"Facer",
+	}
 
 	---@type Button
 	inst.RightButton = 1
@@ -54,3 +55,7 @@ end
 function PlayerController:FaceLeft()
 	self.Facer:FaceLeft()
 end
+
+
+---@class Cog
+---@field PlayerController? PlayerController

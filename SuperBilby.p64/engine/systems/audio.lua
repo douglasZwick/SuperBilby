@@ -1,5 +1,5 @@
----@class AudioSystem : System
-AudioSystem = {
+---@class Audio : System
+Audio = {
   Sfx = {
     Jump = { 0 },
     AirJump = { 1 },
@@ -13,7 +13,7 @@ AudioSystem = {
 ---queued up to play at the same time, so it's on you to make sure they have any proper initial
 ---padding they may need!
 ---@param sfxTable SfxTable
-function AudioSystem:PlaySfx(sfxTable)
+function Audio:PlaySfx(sfxTable)
   for i = 1, #sfxTable do
     sfx(sfxTable[i])
   end

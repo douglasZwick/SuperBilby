@@ -14,6 +14,8 @@ function CircleGraphic.New(owner)
 
   inst.Radius = Const.TILE_HALF
   inst.ColorIndex = 10
+  inst.AltColorIndex = 12
+  inst.CurrentColor = inst.ColorIndex
   inst.Filled = true
   
   return inst
@@ -27,8 +29,22 @@ function CircleGraphic:Update()
 end
 
 
+function CircleGraphic:CollisionStarted(collider)
+  self.CurrentColor = self.AltColorIndex
+end
+
+
+function CircleGraphic:CollisionEnded(collider)
+  self.CurrentColor = self.ColorIndex
+end
+
+
 function CircleGraphic:Draw()
   local centerX = self.Owner.Pos.x + self.Offset.x
   local centerY = self.Owner.Pos.y + self.Offset.y
-  GraphicsSystem:DrawCircle(centerX, centerY, self.Radius, self.ColorIndex, self.Filled)
+  Graphics:DrawCircle(centerX, centerY, self.Radius, self.CurrentColor, self.Filled)
 end
+
+
+---@class Cog
+---@field CircleGraphic? CircleGraphic

@@ -1,5 +1,3 @@
-local e = 1e-3	-- small epsilon, applied to keep hotspots inside this object
-
 ---@class Hotspot
 ---@field X number
 ---@field Y number
@@ -22,9 +20,8 @@ setmetatable(TilemapCollider, Component)
 
 ---Constructs a new TilemapCollider component
 ---@param owner Cog
----@param body Body | nil
 ---@return TilemapCollider
-function TilemapCollider.New(owner, body)
+function TilemapCollider.New(owner)
 	local base = Component.New("TilemapCollider", owner)
 	---@class TilemapCollider
 	local inst = setmetatable(base, TilemapCollider)
@@ -43,19 +40,17 @@ function TilemapCollider.New(owner, body)
 	}
 	inst.CancelUpwardVelocityOnSnapDown = true
 
-	inst.Body = body
-
 	return inst
 end
 
 
 function TilemapCollider:Attached()
-	PhysicsSystem:AddTilemapCollider(self)
+	Physics:AddTilemapCollider(self)
 end
 
 
 function TilemapCollider:Detached()
-	PhysicsSystem:RemoveTilemapCollider(self)
+	Physics:RemoveTilemapCollider(self)
 end
 
 
@@ -265,8 +260,8 @@ function TilemapCollider:SnapL(tileL)
 	local snapDistance = tileL - self:GetWorldR()
 	self.Owner.Pos.x += snapDistance
 
-	if self.Body then
-		self.Body:SetX(min(0, self.Body:GetX())) end
+	if self.Owner.Body then
+		self.Owner.Body:SetX(min(0, self.Owner.Body:GetX())) end
 end
 ---Snaps this object to the right and cancels X velocity.
 ---Called in CheckRL when our L side hits something
@@ -275,8 +270,8 @@ function TilemapCollider:SnapR(tileR)
 	local snapDistance = tileR - self:GetWorldL()
 	self.Owner.Pos.x += snapDistance
 
-	if self.Body then
-		self.Body:SetX(max(0, self.Body:GetX())) end
+	if self.Owner.Body then
+		self.Owner.Body:SetX(max(0, self.Owner.Body:GetX())) end
 end
 ---Snaps this object to the down and maybe cancels Y velocity.
 ---Called in CheckTB when our head hits something
@@ -287,8 +282,8 @@ function TilemapCollider:SnapD(tileB)
 
 	if not self.CancelUpwardVelocityOnSnapDown then return end
 
-	if self.Body then
-		self.Body:SetY(min(0, self.Body:GetY())) end
+	if self.Owner.Body then
+		self.Owner.Body:SetY(min(0, self.Owner.Body:GetY())) end
 end
 ---Snaps this object to the up and cancels Y velocity.
 ---Called in CheckTB when our feet hit something
@@ -297,8 +292,8 @@ function TilemapCollider:SnapU(tileT)
 	local snapDistance = tileT - self:GetWorldB()
 	self.Owner.Pos.y += snapDistance
 
-	if self.Body then
-		self.Body:SetY(max(0, self.Body:GetY())) end
+	if self.Owner.Body then
+		self.Owner.Body:SetY(max(0, self.Owner.Body:GetY())) end
 end
 
 
@@ -344,3 +339,7 @@ end
 function TilemapCollider:DebugDraw()
 	self:DrawHotspots()
 end
+
+
+---@class Cog
+---@field TilemapCollider? TilemapCollider

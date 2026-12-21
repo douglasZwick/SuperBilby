@@ -56,10 +56,14 @@ end
 
 
 function Body:Attached()
-	PhysicsSystem:AddBody(self)
+	Physics:AddBody(self)
 end
 
 
 function Body:Detached()
-	PhysicsSystem:RemoveBody(self)
+	Physics:RemoveBody(self)
 end
+
+
+---@class Cog
+---@field Body? Body

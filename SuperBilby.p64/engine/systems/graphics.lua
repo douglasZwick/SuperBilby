@@ -1,7 +1,7 @@
----@class GraphicsSystem : System
-GraphicsSystem = {
+---@class Graphics : System
+Graphics = {
   Graphicals = {}, ---@type Graphical[]
-  DebugShapes = {}, ---@type DebugShape[]
+  Dirty = false,
   -- What color to use to clear the screen.
   -- TODO:
   --   find a way to put this in a Level object or in the LoadedMap data somehow
@@ -18,14 +18,15 @@ GraphicsSystem = {
 
 ---Adds the given graphical to the system
 ---@param graphical Graphical
-function GraphicsSystem:Add(graphical)
+function Graphics:Add(graphical)
+  self.Dirty = true
   add(self.Graphicals, graphical)
 end
 
 
 ---Removes the given graphical from the system
 ---@param graphical Graphical
-function GraphicsSystem:Remove(graphical)
+function Graphics:Remove(graphical)
   local count = #self.Graphicals
   for i = 1, count do
     if self.Graphicals[i].Id == graphical.Id then
@@ -37,22 +38,27 @@ function GraphicsSystem:Remove(graphical)
 end
 
 
----Adds the given debug shape to the system
----@param shape DebugShape
-function GraphicsSystem:AddDebugShape(shape)
-  add(self.DebugShapes, shape)
-end
-
-
 ---Clears the screen with the color specified by the given index
-function GraphicsSystem:Cls()
+function Graphics:Cls()
   cls(self.ClearColorIndex)
 end
 
 
+function Graphics:Sort()
+  table.sort(self.Graphicals, function(a, b)
+    return a.Priority < b.Priority
+  end)
+  self.Dirty = false
+end
+
+
 ---Politely asks each graphical to draw itself
-function GraphicsSystem:Draw()
+function Graphics:Draw()
   Maps.Draw()
+
+  if self.Dirty then
+    self:Sort()
+  end
 
   for _, graphical in ipairs(self.Graphicals) do
     graphical:Draw()
@@ -65,7 +71,7 @@ end
 ---@param y number
 ---@return integer
 ---@return integer
-function GraphicsSystem.WorldToScreenXY(x, y)
+function Graphics.WorldToScreenXY(x, y)
   local screenX = math.floor(x) --[[@as integer]]
   -- CONSIDER:
   --   Maybe math.ceil would be more correct here
@@ -81,8 +87,8 @@ end
 ---@param tileIndex integer
 ---@param x number
 ---@param y number
-function GraphicsSystem:DrawSprite(tileIndex, x, y)
-  local screenX, screenY = GraphicsSystem.WorldToScreenXY(x, y)
+function Graphics:DrawSprite(tileIndex, x, y)
+  local screenX, screenY = Graphics.WorldToScreenXY(x, y)
   spr(tileIndex, screenX, screenY)
 end
 
@@ -91,8 +97,8 @@ end
 ---@param x number
 ---@param y number
 ---@param colorIndex ColorIndex
-function GraphicsSystem:DrawPoint(x, y, colorIndex)
-  local screenX, screenY = GraphicsSystem.WorldToScreenXY(x, y)
+function Graphics:DrawPoint(x, y, colorIndex)
+  local screenX, screenY = Graphics.WorldToScreenXY(x, y)
   pset(screenX, screenY, colorIndex)
 end
 
@@ -107,9 +113,9 @@ end
 -- end
 
 
-function GraphicsSystem:DrawRect(x0, y0, x1, y1, colorIndex, filled)
-  local screenX0, screenY0 = GraphicsSystem.WorldToScreenXY(x0, y0)
-  local screenX1, screenY1 = GraphicsSystem.WorldToScreenXY(x1, y1)
+function Graphics:DrawRect(x0, y0, x1, y1, colorIndex, filled)
+  local screenX0, screenY0 = Graphics.WorldToScreenXY(x0, y0)
+  local screenX1, screenY1 = Graphics.WorldToScreenXY(x1, y1)
   if filled then
     rectfill(screenX0, screenY0, screenX1, screenY1, colorIndex)
   else
@@ -118,8 +124,8 @@ function GraphicsSystem:DrawRect(x0, y0, x1, y1, colorIndex, filled)
 end
 
 
-function GraphicsSystem:DrawCircle(x, y, r, colorIndex, filled)
-  local screenX, screenY = GraphicsSystem.WorldToScreenXY(x, y)
+function Graphics:DrawCircle(x, y, r, colorIndex, filled)
+  local screenX, screenY = Graphics.WorldToScreenXY(x, y)
   if filled then
     circfill(screenX, screenY, r, colorIndex)
   else
@@ -128,11 +134,11 @@ function GraphicsSystem:DrawCircle(x, y, r, colorIndex, filled)
 end
 
 
-function GraphicsSystem:IncrementCyclingColorIndex()
+function Graphics:IncrementCyclingColorIndex()
   self.CyclingColorIndex = (self.CyclingColorIndex + 1) % Const.PALETTE_HALF
 end
 
 
-function GraphicsSystem:IncrementPausableColorIndex()
+function Graphics:IncrementPausableColorIndex()
   self.PausableColorIndex = (self.PausableColorIndex + 1) % Const.PALETTE_HALF
 end

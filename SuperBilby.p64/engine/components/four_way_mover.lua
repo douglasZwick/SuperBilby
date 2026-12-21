@@ -6,16 +6,16 @@ setmetatable(FourWayMover, Component)
 
 ---Constructs a new FourWayMover component
 ---@param owner Cog
----@param body Body
 ---@return FourWayMover
-function FourWayMover.New(owner, body)
+function FourWayMover.New(owner)
   local base = Component.New("FourWayMover", owner)
   ---@class FourWayMover
+  ---@field Body Body
   local inst = setmetatable(base, FourWayMover)
 
-	-- Dependencies
-
-	inst.Body = body
+  inst.Dependencies = {
+    "Body",
+  }
 
   inst.SpeedMax = 3
   inst.Accel = 2.0 / 16.0
@@ -65,3 +65,7 @@ function FourWayMover:Move(inputX, inputY)
 
   self.Body:SetXY(velX, velY)
 end
+
+
+---@class Cog
+---@field FourWayMover? FourWayMover

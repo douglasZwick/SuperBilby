@@ -47,3 +47,23 @@ end
 function USERDATA.__concat(a, b)
 	return tostring(a) .. tostring(b)
 end
+
+
+if not table.sort then
+	---@diagnostic disable-next-line: duplicate-set-field
+	function table.sort(t, comp)
+		comp = comp or function(a, b) return a < b end
+		
+		for i = 2, #t do
+			local value = t[i]
+			local j = i - 1
+
+			while j >= 1 and comp(value, t[j]) do
+				t[j + 1] = t[j]
+				j -= 1
+			end
+
+			t[j + 1] = value
+		end
+	end
+end

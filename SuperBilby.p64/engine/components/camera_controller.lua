@@ -5,16 +5,16 @@ setmetatable(CameraController, Component)
 
 ---Constructs a new CameraController component
 ---@param owner Cog
----@param cameraTarget CameraTarget
 ---@return CameraController
-function CameraController.New(owner, cameraTarget)
+function CameraController.New(owner)
 	local base = Component.New("CameraController", owner)
 	---@class CameraController
+	---@field CameraTarget CameraTarget
 	local inst = setmetatable(base, CameraController)
 
-	-- Dependencies
-
-	inst.CameraTarget = cameraTarget
+	inst.Dependencies = {
+		"CameraTarget",
+	}
 	
 	inst.FocusDistance = 6 * Const.TILE_SIZE
 	inst.Focus = vec(inst.FocusDistance, 0)
@@ -109,3 +109,7 @@ end
 function CameraController:EndFocusMove()
 	self.Focus.x = self.FocusMoveTo
 end
+
+
+---@class Cog
+---@field CameraController? CameraController

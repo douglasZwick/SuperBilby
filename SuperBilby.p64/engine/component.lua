@@ -16,12 +16,40 @@ function Component.New(name, owner)
   
   inst.Name = name
   inst.Owner = assert(owner)
+  inst.Dependencies = {}  ---@type Component[]
+  inst.Initialized = false
   inst.DebugDrawEnabled = false
+  -- ** DO NOT SET DIRECTLY. ** Use Enable() or Disable() instead.
+  inst.Enabled = true
 
   return inst
 end
 
+
+function Component:Enable()
+  if self.Enabled then return end
+  self.Enabled = true
+  self:OnEnabled()
+end
+
+
+function Component:Disable()
+  if not self.Enabled then return end
+  self.Enabled = false
+  self:OnDisabled()
+end
+
+
+function Component:ResolveDependencies()
+  for _, componentName in ipairs(self.Dependencies) do
+    self[componentName] = assert(self.Owner[componentName],
+      "Missing Dependency: " .. self.Name .. " requires " .. componentName)
+  end
+end
+
+
 function Component:Attached() end
+function Component:OnEnabled() end
 function Component:Init() end
 function Component:Update() end
 ---@param collider Collider
@@ -35,6 +63,7 @@ function Component:PostUpdate() end
 function Component:FinalUpdate() end
 function Component:DebugDraw() end
 function Component:Destroyed() end
+function Component:OnDisabled() end
 function Component:Detached() end
 
 

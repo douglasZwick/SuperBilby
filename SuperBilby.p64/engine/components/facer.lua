@@ -26,3 +26,7 @@ end
 function Facer:FaceRight()
   self.FacingLeft = false
 end
+
+
+---@class Cog
+---@field Facer? Facer

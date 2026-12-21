@@ -16,3 +16,7 @@ function Collector.New(owner)
   
   return inst
 end
+
+
+---@class Cog
+---@field Collector? Collector

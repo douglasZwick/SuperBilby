@@ -5,18 +5,18 @@ setmetatable(Eyes, Graphical)
 
 ---Constructs a new Eyes component
 ---@param owner Cog
----@param facer Facer
----@param health Health
 ---@return Eyes
-function Eyes.New(owner, facer, health)
+function Eyes.New(owner)
 	local base = Graphical.New("Eyes", owner)
 	---@class Eyes
+	---@field Facer Facer
+	---@field Health Health
 	inst = setmetatable(base, Eyes)
 
-	-- Dependencies
-
-	inst.Facer = facer
-	inst.Health = health
+	inst.Dependencies = {
+		"Facer",
+		"Health",
+	}
 	
 	inst.DefaultFrameIndex = 2
 	inst.BlinkingFrameIndex = 3
@@ -91,5 +91,9 @@ function Eyes:Draw()
 		x += self.FacingLShift
 	end
 
-	GraphicsSystem:DrawSprite(frameIndex, x, y)
+	Graphics:DrawSprite(frameIndex, x, y)
 end
+
+
+---@class Cog
+---@field Eyes? Eyes

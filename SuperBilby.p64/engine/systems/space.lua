@@ -1,7 +1,8 @@
 ---@class Space : System
 Space = {
   List = {}, ---@type Cog[]
-  DebugDrawEnabled = true
+  Initialized = false,
+  DebugDrawEnabled = true,
 }
 setmetatable(Space, System)
 
@@ -19,10 +20,13 @@ function Space:Load()
 end
 
 
+-- local controllables = {}
+-- local controllableIndex = 1
 ---Initializes the space after loading. For now, it will create a hard-coded hero
 ---object, but I will probably develop a data-driven approach to this in the future
 function Space:Init()
   --#region Hard-coded stuff
+  --[===[
   -- Create the hard-coded hero cog
   local hero = self:Create("Hero")
   hero.Aabb.L = 0 - Const.TILE_HALF
@@ -48,7 +52,7 @@ function Space:Init()
 
   local body = hero:Add(Body.New(hero))
   body.GravityScale = 0
-  hero:Add(TilemapCollider.New(hero, body))
+  -- hero:Add(TilemapCollider.New(hero, body))
   local cameraTarget = hero:Add(CameraTarget.New(hero))
   local fourWayMover = hero:Add(FourWayMover.New(hero, body))
   hero:Add(FourWayController.New(hero, fourWayMover))
@@ -57,31 +61,117 @@ function Space:Init()
   -- sprite.TileIndex = 62
   -- sprite.Offset.x = -Const.TILE_HALF
   -- sprite.Offset.y = Const.TILE_HALF
-  local circleCollider = hero:Add(CircleCollider.New(hero))
-  circleCollider.Radius = Const.TILE_HALF
-  local circleGraphic = hero:Add(CircleGraphic.New(hero))
-  circleGraphic.Radius = Const.TILE_HALF
-  circleGraphic.ColorIndex = 10
+  -- local circleCollider = hero:Add(CircleCollider.New(hero))
+  -- circleCollider.Radius = Const.TILE_HALF
+  -- local circleGraphic = hero:Add(CircleGraphic.New(hero))
+  -- circleGraphic.Radius = Const.TILE_HALF
+  -- circleGraphic.ColorIndex = 10
+  local pointGraphic = hero:Add(PointGraphic.New(hero))
+  pointGraphic.ColorIndex = 8
+  pointGraphic.AltColorIndex = 25
+  pointGraphic.CurrentColor = 8
+  pointCollider = hero:Add(PointCollider.New(hero, true))
 
   local heroPos = GetWorldStartPos()
   hero.Pos = heroPos
+
+  local function CreateCircle(x, y, r)
+    local cog = self:Create("Circle" .. tostring(r))
+    cog.Pos.x, cog.Pos.y = x, y
+    local graphic = cog:Add(CircleGraphic.New(cog))
+    graphic.Radius = r
+    local collider = cog:Add(CircleCollider.New(cog))
+    collider.Radius = r
+    return cog
+  end
+
+  local function CreateAabb(x, y, r, t, l, b)
+    local cog = self:Create("Aabb" .. tostring(r) .. tostring(t) .. tostring(l) .. tostring(b))
+    cog.Pos.x, cog.Pos.y = x, y
+    cog.Aabb.R = r
+    cog.Aabb.T = t
+    cog.Aabb.L = l
+    cog.Aabb.B = b
+    local graphic = cog:Add(AabbGraphic.New(cog))
+    graphic.Aabb.R = r
+    graphic.Aabb.T = t
+    graphic.Aabb.L = l
+    graphic.Aabb.B = b
+    cog:Add(AabbCollider.New(cog))
+    return cog
+  end
+
+  CreateCircle(500, 500, 4)
+  CreateCircle(520, 500, 8)
+  CreateCircle(550, 500, 16)
+  CreateCircle(600, 500, 24)
+  CreateAabb(500, 400, 4, 3, -4, -3)
+  CreateAabb(520, 400, 8, 8, -8, -8)
+  CreateAabb(550, 400, 8, 12, -8, -12)
+  CreateAabb(600, 400, 24, 16, -24, -16)
+
+  local circleHero = self:Create("CircleHero")
+  circleHero.Pos.x, circleHero.Pos.y = heroPos.x + 40, heroPos.y
+  local circleBody = circleHero:Add(Body.New(circleHero))
+  circleBody.GravityScale = 0
+  local circleMover = circleHero:Add(FourWayMover.New(circleHero, circleBody))
+  circleHero:Add(FourWayController.New(circleHero, circleMover)):Disable()
+  circleHero:Add(CircleCollider.New(circleHero, true))
+  local circleHeroGraphic = circleHero:Add(CircleGraphic.New(circleHero))
+  circleHeroGraphic.ColorIndex = 8
+  circleHeroGraphic.AltColorIndex = 25
+  circleHeroGraphic.CurrentColor = 8
+  circleHero:Add(CameraTarget.New(circleHero)):Disable()
+
+  local rectHero = self:Create("RectHero")
+  rectHero.Pos.x, rectHero.Pos.y = heroPos.x - 40, heroPos.y
+  rectHero.Aabb.R = Const.TILE_HALF
+  rectHero.Aabb.T = Const.TILE_HALF
+  rectHero.Aabb.L = -Const.TILE_HALF
+  rectHero.Aabb.B = -Const.TILE_HALF
+  local rectBody = rectHero:Add(Body.New(rectHero))
+  rectBody.GravityScale = 0
+  local rectMover = rectHero:Add(FourWayMover.New(rectHero, rectBody))
+  rectHero:Add(FourWayController.New(rectHero, rectMover)):Disable()
+  rectHero:Add(AabbCollider.New(rectHero, true))
+  local rectHeroGraphic = rectHero:Add(AabbGraphic.New(rectHero))
+  rectHeroGraphic.ColorIndex = 8
+  rectHeroGraphic.AltColorIndex = 25
+  rectHeroGraphic.CurrentColor = 8
+  rectHero:Add(CameraTarget.New(rectHero)):Disable()
+
+  add(controllables, hero)
+  ]===]
+  local heroPos = GetWorldStartPos()
+
+  self:CreateFromPrefab(Prefabs.PlatformerHero, heroPos)
   --#endregion Hard-coded stuff
 
   for _, cog in ipairs(self.List) do
     cog:Init()
   end
 
-  Cam:SetBounded(hero.Pos)
+  Cam:SetBounded(heroPos)
+
+  self.Initialized = true
 end
 
 
 ---Creates a new cog and adds it to this space
 ---@param name string
+---@param pos? Userdata
 ---@return Cog
-function Space:Create(name)
+function Space:Create(name, pos)
   local cog = Cog.New(self)
   cog.Name = name
+  if pos then
+    cog.Pos.x, cog.Pos.y = pos.x, pos.y
+  end
   add(self.List, cog)
+
+  if self.Initialized then
+    cog:Init()
+  end
 
   return cog
 end
@@ -169,4 +259,50 @@ end
 ---@return boolean
 function CogIs(cog)
   return cog != nil and not cog.Marked
+end
+
+
+local function RecursivePropertyMerge(sourceTable, targetTable)
+  for propertyName, value in pairs(sourceTable) do
+    if type(value) == "table" then
+      RecursivePropertyMerge(value, targetTable[propertyName])
+    else
+      targetTable[propertyName] = value
+    end
+  end
+end
+
+
+
+function Space:CreateFromPrefab(prefab, pos)
+  pos = pos or prefab.Pos or vec(0, 0)
+
+  local cog = self:Create(prefab.Name, pos)
+  if prefab.Aabb then
+    for key, value in pairs(prefab.Aabb) do
+      cog.Aabb[key] = value
+    end
+  end
+
+  local components = {}
+
+  for _, entry in ipairs(prefab.Components) do
+    local component = entry.Class.New(cog)
+
+    if entry.Properties then
+      RecursivePropertyMerge(entry.Properties, component)
+    end
+
+    add(components, component)
+  end
+
+  for _, component in ipairs(components) do
+    cog:Add(component)
+  end
+
+  if self.Initialized then
+    cog:Init()
+  end
+
+  return cog
 end
