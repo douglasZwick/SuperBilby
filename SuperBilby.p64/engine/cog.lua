@@ -61,15 +61,35 @@ function Cog:Add(component)
 end
 
 
----Initializes the cog and all its components
+---Resolves all this cog's components' dependencies, then initializes all of them
 function Cog:Init()
+  if self.Initialized then return end
+  
+  local allEqualPriority = true
+  local latestPriority = self.Components[1].InitPriority
   for _, component in ipairs(self.Components) do
+    allEqualPriority = allEqualPriority and component.InitPriority == latestPriority
     component:ResolveDependencies()
   end
 
+  if allEqualPriority then
+    -- Debug.Log(self .. ": all components have equal InitPriority. Skipping Init sort")
+  else
+    table.sort(self.Components, function(a, b) return a.InitPriority > b.InitPriority end)
+  end
+  
+  allEqualPriority = true
+  latestPriority = self.Components[1].UpdatePriority
   for _, component in ipairs(self.Components) do
+    allEqualPriority = allEqualPriority and component.UpdatePriority == latestPriority
     component:Init()
     component.Initialized = true
+  end
+
+  if allEqualPriority then
+    -- Debug.Log(self .. ": all components have equal UpdatePriority. Skipping Update sort")
+  else
+    table.sort(self.Components, function(a, b) return a.UpdatePriority > b.UpdatePriority end)
   end
 
   self.Initialized = true
@@ -113,7 +133,7 @@ function Cog:DebugDraw()
     local y0 = self:GetWorldT()
     local x1 = self:GetWorldR()
     local y1 = self:GetWorldB()
-    Graphics:DrawRect(x0, y0, x1, y1, Graphics.PausableColorIndex)
+    Graphics:DrawRect(x0, y0, x1, y1, 12)
     Graphics:DrawPoint(self.Pos.x, self.Pos.y, Graphics.PausableColorIndex)
   end
 

@@ -1,13 +1,12 @@
 ---@class Eyes : Graphical
-Eyes = {}
-Eyes.__index = Eyes
-setmetatable(Eyes, Graphical)
+Eyes = { Name = "Eyes" }
+Eyes.__index = setmetatable(Eyes, Graphical)
 
 ---Constructs a new Eyes component
 ---@param owner Cog
 ---@return Eyes
 function Eyes.New(owner)
-	local base = Graphical.New("Eyes", owner)
+	local base = Graphical.New(owner)
 	---@class Eyes
 	---@field Facer Facer
 	---@field Health Health
@@ -29,6 +28,8 @@ function Eyes.New(owner)
 	inst.DelayMin = 120		-- frames
 	inst.DelayMax = 300		-- frames
 	inst.Duration = 5			-- frames
+
+	inst.Priority = 10
 	
 	return inst
 end

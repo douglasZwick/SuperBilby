@@ -1,13 +1,12 @@
 ---@class Sprite : Graphical
-Sprite = {}
-Sprite.__index = Sprite
-setmetatable(Sprite, Graphical)
+Sprite = { Name = "Sprite" }
+Sprite.__index = setmetatable(Sprite, Graphical)
 
 ---Constructs a new Sprite component
 ---@param owner Cog
 ---@return Sprite
 function Sprite.New(owner)
-  local base = Graphical.New("Sprite", owner)
+  local base = Graphical.New(owner)
   ---@class Sprite
   local inst = setmetatable(base, Sprite)
 

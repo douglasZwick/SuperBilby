@@ -1,14 +1,13 @@
 ---Circular collider
 ---@class CircleCollider : Collider
-CircleCollider = {}
-CircleCollider.__index = CircleCollider
-setmetatable(CircleCollider, Collider)
+CircleCollider = { Name = "CircleCollider" }
+CircleCollider.__index = setmetatable(CircleCollider, Collider)
 
 ---Constructs a new CircleCollider component
 ---@param owner Cog
 ---@return CircleCollider
 function CircleCollider.New(owner)
-  local base = Collider.New("CircleCollider", owner)
+  local base = Collider.New(owner)
   ---@class CircleCollider
   local inst = setmetatable(base, CircleCollider)
 

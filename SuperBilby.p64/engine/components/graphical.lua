@@ -1,14 +1,12 @@
 ---@class Graphical : Component
-Graphical = {}
-Graphical.__index = Graphical
-setmetatable(Graphical, Component)
+Graphical = { Name = "Graphical" }
+Graphical.__index = setmetatable(Graphical, Component)
 
 ---Constructs a new Graphical component
----@param name string
 ---@param owner Cog
 ---@return Graphical
-function Graphical.New(name, owner)
-  local base = Component.New(name, owner)
+function Graphical.New(owner)
+  local base = Component.New(owner)
   ---@class Graphical
   local inst = setmetatable(base, Graphical)
 

@@ -1,14 +1,13 @@
 ---Draws an axis-aligned rectangle at this component's world position
 ---@class AabbGraphic : Graphical
-AabbGraphic = {}
-AabbGraphic.__index = AabbGraphic
-setmetatable(AabbGraphic, Graphical)
+AabbGraphic = { Name = "AabbGraphic" }
+AabbGraphic.__index = setmetatable(AabbGraphic, Graphical)
 
 ---Constructs a new AabbGraphic component
 ---@param owner Cog
 ---@return AabbGraphic
 function AabbGraphic.New(owner)
-  local base = Graphical.New("AabbGraphic", owner)
+  local base = Graphical.New(owner)
   ---@class AabbGraphic
   local inst = setmetatable(base, AabbGraphic)
 

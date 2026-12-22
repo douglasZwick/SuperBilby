@@ -1,14 +1,12 @@
 ---@class Collider : Component
-Collider = {}
-Collider.__index = Collider
-setmetatable(Collider, Component)
+Collider = { Name = "Collider" }
+Collider.__index = setmetatable(Collider, Component)
 
 ---Constructs a new Collider component
----@param name string
 ---@param owner Cog
 ---@return Collider
-function Collider.New(name, owner)
-  local base = Component.New(name, owner)
+function Collider.New(owner)
+  local base = Component.New(owner)
   ---@class Collider
   local inst = setmetatable(base, Collider)
 

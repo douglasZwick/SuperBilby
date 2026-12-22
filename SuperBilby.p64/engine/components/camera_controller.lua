@@ -1,13 +1,12 @@
 ---@class CameraController : Component
-CameraController = {}
-CameraController.__index = CameraController
-setmetatable(CameraController, Component)
+CameraController = { Name = "CameraController" }
+CameraController.__index = setmetatable(CameraController, Component)
 
 ---Constructs a new CameraController component
 ---@param owner Cog
 ---@return CameraController
 function CameraController.New(owner)
-	local base = Component.New("CameraController", owner)
+	local base = Component.New(owner)
 	---@class CameraController
 	---@field CameraTarget CameraTarget
 	local inst = setmetatable(base, CameraController)

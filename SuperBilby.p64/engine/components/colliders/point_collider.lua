@@ -1,14 +1,13 @@
 ---Tests itself against its transform + offset and that's it
 ---@class PointCollider : Collider
-PointCollider = {}
-PointCollider.__index = PointCollider
-setmetatable(PointCollider, Collider)
+PointCollider = { Name = "PointCollider" }
+PointCollider.__index = setmetatable(PointCollider, Collider)
 
 ---Constructs a new PointCollider component
 ---@param owner Cog
 ---@return PointCollider
 function PointCollider.New(owner)
-  local base = Collider.New("PointCollider", owner)
+  local base = Collider.New(owner)
   ---@class PointCollider
   local inst = setmetatable(base, PointCollider)
 

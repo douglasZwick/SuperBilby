@@ -1,28 +1,12 @@
----@class Hotspot
----@field X number
----@field Y number
----@field Triggered boolean
-
----@class HotspotOctet
----@field RB Hotspot
----@field RT Hotspot
----@field TR Hotspot
----@field TL Hotspot
----@field LT Hotspot
----@field LB Hotspot
----@field BL Hotspot
----@field BR Hotspot
-
 ---@class TilemapCollider : Component
-TilemapCollider = {}
-TilemapCollider.__index = TilemapCollider
-setmetatable(TilemapCollider, Component)
+TilemapCollider = { Name = "TilemapCollider" }
+TilemapCollider.__index = setmetatable(TilemapCollider, Component)
 
 ---Constructs a new TilemapCollider component
 ---@param owner Cog
 ---@return TilemapCollider
 function TilemapCollider.New(owner)
-	local base = Component.New("TilemapCollider", owner)
+	local base = Component.New(owner)
 	---@class TilemapCollider
 	local inst = setmetatable(base, TilemapCollider)
 
@@ -40,8 +24,25 @@ function TilemapCollider.New(owner)
 	}
 	inst.CancelUpwardVelocityOnSnapDown = true
 
+	inst.InitPriority = 100
+
 	return inst
 end
+
+---@class Hotspot
+---@field X number
+---@field Y number
+---@field Triggered boolean
+
+---@class HotspotOctet
+---@field RB Hotspot
+---@field RT Hotspot
+---@field TR Hotspot
+---@field TL Hotspot
+---@field LT Hotspot
+---@field LB Hotspot
+---@field BL Hotspot
+---@field BR Hotspot
 
 
 function TilemapCollider:Attached()

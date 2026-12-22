@@ -1,14 +1,13 @@
 ---Draws a single pixel at this component's world position
 ---@class PointGraphic : Graphical
-PointGraphic = {}
-PointGraphic.__index = PointGraphic
-setmetatable(PointGraphic, Graphical)
+PointGraphic = { Name = "PointGraphic" }
+PointGraphic.__index = setmetatable(PointGraphic, Graphical)
 
 ---Constructs a new PointGraphic component
 ---@param owner Cog
 ---@return PointGraphic
 function PointGraphic.New(owner)
-  local base = Graphical.New("PointGraphic", owner)
+  local base = Graphical.New(owner)
   ---@class PointGraphic
   local inst = setmetatable(base, PointGraphic)
 

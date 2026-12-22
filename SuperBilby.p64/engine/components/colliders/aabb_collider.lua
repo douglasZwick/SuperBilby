@@ -1,14 +1,13 @@
 ---Axis-aligned bounding box collider
 ---@class AabbCollider : Collider
-AabbCollider = {}
-AabbCollider.__index = AabbCollider
-setmetatable(AabbCollider, Collider)
+AabbCollider = { Name = "AabbCollider" }
+AabbCollider.__index = setmetatable(AabbCollider, Collider)
 
 ---Constructs a new AabbCollider component
 ---@param owner Cog
 ---@return AabbCollider
 function AabbCollider.New(owner)
-  local base = Collider.New("AabbCollider", owner)
+  local base = Collider.New(owner)
   ---@class AabbCollider
   local inst = setmetatable(base, AabbCollider)
 
@@ -27,7 +26,7 @@ function AabbCollider:GetWorldB() return self.Owner:GetWorldB() + self.Offset.y 
 function AabbCollider:DebugDraw()
   local worldX0, worldY0 = self:GetWorldL(), self:GetWorldT()
   local worldX1, worldY1 = self:GetWorldR(), self:GetWorldB()
-  Graphics:DrawRect(worldX0, worldY0, worldX1, worldY1, Graphics.PausableColorIndex)
+  Graphics:DrawRect(worldX0, worldY0, worldX1, worldY1, 17)
 end
 
 

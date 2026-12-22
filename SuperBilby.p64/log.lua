@@ -19,6 +19,7 @@ end
 ---@param colorIndex integer?
 function Debug.Log(message, stackDepth, colorIndex)
 	if not Debug.EnableLogging then return end
+	message = tostring(message)
 	
 	stackDepth = (stackDepth or 0) + 2
 	colorIndex = colorIndex or 7 -- white
@@ -33,11 +34,11 @@ function Debug.Log(message, stackDepth, colorIndex)
 		local fnStr = info.name or "?"
 		local k, v = debug.getlocal(stackDepth, 1)
 		
-		if k == "self" and type(v) == "table" and v.name then
-			fnStr = v.name .. ":" .. fnStr
+		if k == "self" and type(v) == "table" and v.Name then
+			fnStr = v.Name .. ":" .. fnStr
 		end
 		
-		message = fnStr .. " | " .. message
+		message = ("%40s"):format(fnStr) .. " | " .. message
 	end
 	
 	if Debug.PrintToScreen then
@@ -49,7 +50,6 @@ function Debug.Log(message, stackDepth, colorIndex)
 		store(path, (fetch(path) or "") .. message .. "\n")
 	end
 	if Debug.PrintToConsole then
-		-- I don't think there's a way to specify a color for printh to use :\
 		printh(message)
 	end
 end

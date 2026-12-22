@@ -1,13 +1,12 @@
 ---@class Body : Component
-Body = {}
-Body.__index = Body
-setmetatable(Body, Component)
+Body = { Name = "Body" }
+Body.__index = setmetatable(Body, Component)
 
 ---Constructs a new Body component
 ---@param owner Cog
 ---@return Body
 function Body.New(owner)
-	local base = Component.New("Body", owner)
+	local base = Component.New(owner)
 	---@class Body
 	local inst = setmetatable(base, Body)
 	

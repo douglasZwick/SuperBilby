@@ -1,14 +1,13 @@
 ---Specifies this cog as the thing the camera should focus on. It maintains a vec called TargetWorldPos that, by default, tracks its owner's world position. This default tracking can be toggled via TrackOwnerOnUpdate, in case something else wants manual control over tracking (such as a Mover). There should generally always be at most one of these active at a time, but I want to make it so that it can change from one moment to the next.
 ---@class CameraTarget : Component
-CameraTarget = {}
-CameraTarget.__index = CameraTarget
-setmetatable(CameraTarget, Component)
+CameraTarget = { Name = "CameraTarget" }
+CameraTarget.__index = setmetatable(CameraTarget, Component)
 
 ---Constructs a new CameraTarget component
 ---@param owner Cog
 ---@return CameraTarget
 function CameraTarget.New(owner)
-  local base = Component.New("CameraTarget", owner)
+  local base = Component.New(owner)
   ---@class CameraTarget
   local inst = setmetatable(base, CameraTarget)
 

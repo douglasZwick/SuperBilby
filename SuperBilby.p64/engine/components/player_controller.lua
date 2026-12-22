@@ -1,13 +1,12 @@
 ---@class PlayerController : Component
-PlayerController = {}
-PlayerController.__index = PlayerController
-setmetatable(PlayerController, Component)
+PlayerController = { Name = "PlayerController" }
+PlayerController.__index = setmetatable(PlayerController, Component)
 
 ---Constructs a new PlayerController component
 ---@param owner Cog
 ---@return PlayerController
 function PlayerController.New(owner)
-	local base = Component.New("PlayerController", owner)
+	local base = Component.New(owner)
 	---@class PlayerController
 	---@field Mover Mover
 	---@field Facer Facer

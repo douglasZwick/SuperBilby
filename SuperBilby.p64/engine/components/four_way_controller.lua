@@ -1,14 +1,13 @@
 ---Provides input to control a FourWayMover in all directions
 ---@class FourWayController : Component
-FourWayController = {}
-FourWayController.__index = FourWayController
-setmetatable(FourWayController, Component)
+FourWayController = { Name = "FourWayController" }
+FourWayController.__index = setmetatable(FourWayController, Component)
 
 ---Constructs a new FourWayController component
 ---@param owner Cog
 ---@return FourWayController
 function FourWayController.New(owner)
-  local base = Component.New("FourWayController", owner)
+  local base = Component.New(owner)
   ---@class FourWayController
   ---@field FourWayMover FourWayMover
   local inst = setmetatable(base, FourWayController)

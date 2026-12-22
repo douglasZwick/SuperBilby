@@ -12,7 +12,7 @@ Input = {
   Prev = {}, ---@type boolean[]
   Mode = InputMode.Default, ---@type InputMode
   -- put history stuff in here too
-  DebugPrintEnabled = true,
+  DebugPrintEnabled = false,
 }
 
 IM = Input

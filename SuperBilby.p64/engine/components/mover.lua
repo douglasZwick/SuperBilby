@@ -1,13 +1,12 @@
 ---@class Mover : Component
-Mover = {}
-Mover.__index = Mover
-setmetatable(Mover, Component)
+Mover = { Name = "Mover" }
+Mover.__index = setmetatable(Mover, Component)
 
 ---Constructs a new Mover component
 ---@param owner Cog
 ---@return Mover
 function Mover.New(owner)
-	local base = Component.New("Mover", owner)
+	local base = Component.New(owner)
 	---@class Mover
 	---@field Body Body
 	---@field TilemapCollider TilemapCollider
@@ -34,12 +33,21 @@ function Mover.New(owner)
 	inst.LastGroundedY = 1/0	-- Most recent world Y coordinate at which this character was grounded
 	inst.AirJumpNumberAllowed = 1
 	inst.AirJumpNumberUsed = 0
+	---@private
+	inst.InitialGroundCheckHeight = 2
 	
 	return inst
 end
 
 
 function Mover:Init()
+	local y = self.Owner.Pos.y
+	self.Owner.Pos.y = y - self.InitialGroundCheckHeight
+	self.TilemapCollider:CheckTB()
+	self.Grounded = self:GroundCheck()
+	self.PrevGrounded = self.Grounded
+	self.Owner.Pos.y = y
+
 	local cameraTarget = self.Owner.CameraTarget
 	if not cameraTarget then return end
 	cameraTarget:Set(self.Owner.Pos)
@@ -53,7 +61,7 @@ end
 ---@param jumpRequested boolean
 ---@param jumpHeld boolean
 function Mover:Move(inputX, jumpRequested, jumpHeld)
-	self:GroundCheck()
+	self:HandleGrounding()
 	self:HandleMovement(inputX)
 	self:HandleJumping(jumpRequested)
 	self:HandleRising(jumpHeld)
@@ -62,10 +70,17 @@ function Mover:Move(inputX, jumpRequested, jumpHeld)
 end
 
 
----Updates the grounded state based on the TilemapCollider's bottom hotspots
+---Checks whether either of the TilemapCollider's bottom hotspots is triggered
+---@return boolean
 function Mover:GroundCheck()
 	local bl, br = self.TilemapCollider:GetBottomHotspots()
-	self.Grounded = bl.Triggered or br.Triggered
+	return bl.Triggered or br.Triggered
+end
+
+
+---Updates the grounded state based on the TilemapCollider's bottom hotspots
+function Mover:HandleGrounding()
+	self.Grounded = self:GroundCheck()
 
 	if self.Grounded and not self.PrevGrounded then
 		self:Land()

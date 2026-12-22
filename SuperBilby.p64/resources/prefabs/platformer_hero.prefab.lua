@@ -1,5 +1,5 @@
 Prefabs.PlatformerHero = {
-  Name = "PrefabHero",
+  Name = "PlatformerHero",
   Aabb = {
     T = Const.TILE_SIZE,
     B = 0,
@@ -13,6 +13,20 @@ Prefabs.PlatformerHero = {
         AirJumpNumberAllowed = 2,
       }
     },
+    {
+      Class = AabbCollider,
+      Properties = {
+        Padding = {
+          R = -1,
+          T = -1,
+          L = -1,
+          B = -1,
+        },
+        Dynamic = true,
+      }
+    },
+    { Class = Collector },
+    { Class = CoinCollector },
     { Class = Health },
     { Class = Facer },
     { Class = PlayerController },

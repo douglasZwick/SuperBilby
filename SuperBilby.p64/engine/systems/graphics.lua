@@ -30,11 +30,15 @@ function Graphics:Remove(graphical)
   local count = #self.Graphicals
   for i = 1, count do
     if self.Graphicals[i].Id == graphical.Id then
+      self.Dirty = true
       self.Graphicals[i] = self.Graphicals[count]
       self.Graphicals[count] = nil
       return
     end
   end
+
+  -- If we don't find the graphical, go ahead and throw. This function shouldn't ever be called with a graphical that isn't present
+  error("Failed to find graphical that was to be removed")
 end
 
 

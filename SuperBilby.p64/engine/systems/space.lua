@@ -142,9 +142,12 @@ function Space:Init()
 
   add(controllables, hero)
   ]===]
+
+  self:CreateObjectsFromMap()
+
   local heroPos = GetWorldStartPos()
 
-  self:CreateFromPrefab(Prefabs.PlatformerHero, heroPos)
+  self:CreateFromPrefab(Prefabs.PlatformerHero, heroPos.x, heroPos.y)
   --#endregion Hard-coded stuff
 
   for _, cog in ipairs(self.List) do
@@ -157,17 +160,93 @@ function Space:Init()
 end
 
 
+---Iterates through the given map and creates objects for every corresponding tile it finds in each object layer
+---@param map? LoadedMap
+function Space:CreateObjectsFromMap(map)
+  map = map or Maps.Current
+
+  for _, layer in ipairs(map.ObjectLayers) do
+    local data = layer.bmp
+    local cols, rows = data:width(), data:height()
+
+    for row = 0, rows - 1 do
+      for col = 0, cols - 1 do
+        local tileId = data:get(col, row) --[[@as integer]]
+        local tileName = TileTypes[tileId]
+        local prefab = TilePrefabs[tileName]
+
+        if prefab then
+          local worldX, worldY = NativeTileIndicesToWorld(col, row,
+            Const.TILE_HALF, Const.TILE_HALF)
+          self:CreateFromPrefab(prefab, worldX, worldY)
+        end
+      end
+    end
+  end
+end
+
+
 ---Creates a new cog and adds it to this space
 ---@param name string
----@param pos? Userdata
+---@param worldX? number
+---@param worldY? number
 ---@return Cog
-function Space:Create(name, pos)
+function Space:Create(name, worldX, worldY)
   local cog = Cog.New(self)
   cog.Name = name
-  if pos then
-    cog.Pos.x, cog.Pos.y = pos.x, pos.y
+  if worldX and worldY then
+    cog.Pos.x, cog.Pos.y = worldX, worldY
   end
   add(self.List, cog)
+
+  if self.Initialized then
+    cog:Init()
+  end
+
+  return cog
+end
+
+
+local function RecursivePropertyMerge(sourceTable, targetTable)
+  for propertyName, value in pairs(sourceTable) do
+    if type(value) == "table" then
+      RecursivePropertyMerge(value, targetTable[propertyName])
+    else
+      targetTable[propertyName] = value
+    end
+  end
+end
+
+
+---Creates a new cog from a given prefab. If world coords are given, the cog is made there.
+---@param prefab Prefab
+---@param worldX? number
+---@param worldY? number
+---@return Cog
+function Space:CreateFromPrefab(prefab, worldX, worldY)
+  worldX = worldX or (prefab.Pos and prefab.Pos.x) or 0
+  worldY = worldY or (prefab.Pos and prefab.Pos.y) or 0
+
+  local cog = self:Create(prefab.Name, worldX, worldY)
+  if prefab.Aabb then
+    RecursivePropertyMerge(prefab.Aabb, cog.Aabb)
+  end
+
+  local components = {}
+
+  for _, entry in ipairs(prefab.Components) do
+    local component = entry.Class.New(cog)
+
+    if entry.Properties then
+      RecursivePropertyMerge(entry.Properties, component)
+    end
+
+    add(components, component)
+  end
+
+  for _, component in ipairs(components) do
+    cog:Add(component)
+  end
 
   if self.Initialized then
     cog:Init()
@@ -259,50 +338,4 @@ end
 ---@return boolean
 function CogIs(cog)
   return cog != nil and not cog.Marked
-end
-
-
-local function RecursivePropertyMerge(sourceTable, targetTable)
-  for propertyName, value in pairs(sourceTable) do
-    if type(value) == "table" then
-      RecursivePropertyMerge(value, targetTable[propertyName])
-    else
-      targetTable[propertyName] = value
-    end
-  end
-end
-
-
-
-function Space:CreateFromPrefab(prefab, pos)
-  pos = pos or prefab.Pos or vec(0, 0)
-
-  local cog = self:Create(prefab.Name, pos)
-  if prefab.Aabb then
-    for key, value in pairs(prefab.Aabb) do
-      cog.Aabb[key] = value
-    end
-  end
-
-  local components = {}
-
-  for _, entry in ipairs(prefab.Components) do
-    local component = entry.Class.New(cog)
-
-    if entry.Properties then
-      RecursivePropertyMerge(entry.Properties, component)
-    end
-
-    add(components, component)
-  end
-
-  for _, component in ipairs(components) do
-    cog:Add(component)
-  end
-
-  if self.Initialized then
-    cog:Init()
-  end
-
-  return cog
 end

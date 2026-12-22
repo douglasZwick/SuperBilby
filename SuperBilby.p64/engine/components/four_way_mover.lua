@@ -1,14 +1,13 @@
 ---Used to move a cog in all directions
 ---@class FourWayMover : Component
-FourWayMover = {}
-FourWayMover.__index = FourWayMover
-setmetatable(FourWayMover, Component)
+FourWayMover = { Name = "FourWayMover" }
+FourWayMover.__index = setmetatable(FourWayMover, Component)
 
 ---Constructs a new FourWayMover component
 ---@param owner Cog
 ---@return FourWayMover
 function FourWayMover.New(owner)
-  local base = Component.New("FourWayMover", owner)
+  local base = Component.New(owner)
   ---@class FourWayMover
   ---@field Body Body
   local inst = setmetatable(base, FourWayMover)

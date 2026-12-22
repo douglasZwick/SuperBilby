@@ -1,22 +1,22 @@
 ---@class Component : CountedObject
 ---@field Name string
 ---@field Owner Cog
-Component = {}
+Component = { Name = "Component" }
 Component.__index = Component
 setmetatable(Component, CountedObject)
 
 ---Constructs a new Component. (Don't use this except in inheritance.)
----@param name string
 ---@param owner Cog
 ---@return Component
-function Component.New(name, owner)
+function Component.New(owner)
   local base = CountedObject.New()
   ---@class Component
   local inst = setmetatable(base, Component)
   
-  inst.Name = name
   inst.Owner = assert(owner)
   inst.Dependencies = {}  ---@type Component[]
+  inst.InitPriority = 0
+  inst.UpdatePriority = 0
   inst.Initialized = false
   inst.DebugDrawEnabled = false
   -- ** DO NOT SET DIRECTLY. ** Use Enable() or Disable() instead.

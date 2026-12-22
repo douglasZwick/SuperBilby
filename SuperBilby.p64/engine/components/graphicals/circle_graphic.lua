@@ -1,14 +1,13 @@
 ---Draws a circle at this component's world position
 ---@class CircleGraphic : Graphical
-CircleGraphic = {}
-CircleGraphic.__index = CircleGraphic
-setmetatable(CircleGraphic, Graphical)
+CircleGraphic = { Name = "CircleGraphic" }
+CircleGraphic.__index = setmetatable(CircleGraphic, Graphical)
 
 ---Constructs a new Circle component
 ---@param owner Cog
 ---@return CircleGraphic
 function CircleGraphic.New(owner)
-  local base = Graphical.New("CircleGraphic", owner)
+  local base = Graphical.New(owner)
   ---@class CircleGraphic
   local inst = setmetatable(base, CircleGraphic)
 

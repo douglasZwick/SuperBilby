@@ -19,6 +19,7 @@ Maps = {
 		MainLayerIndex = -1,
 		Layers = {},
 		VisibleLayers = {},
+		ObjectLayers = {},
 		Cols = -1,
 		Rows = -1,
 		Width = -1,
@@ -93,18 +94,16 @@ end
 ---@return integer
 ---@return integer
 local function FindStartColRow()
-	for k, layer in ipairs(Maps.Current.Layers) do
-		if IsObjLayer(layer) then
-			local data = layer.bmp
-			local cols, rows = data:width(), data:height()
-			
-			for row = 0, rows - 1 do
-				for col = 0, cols - 1 do
-					local tileId = data:get(col, row)	--[[@as integer]]
-					
-					if TileTypes[tileId] == "start" then
-						return col, row
-					end
+	for k, layer in ipairs(Maps.Current.ObjectLayers) do
+		local data = layer.bmp
+		local cols, rows = data:width(), data:height()
+		
+		for row = 0, rows - 1 do
+			for col = 0, cols - 1 do
+				local tileId = data:get(col, row)	--[[@as integer]]
+				
+				if TileTypes[tileId] == "Start" then
+					return col, row
 				end
 			end
 		end
@@ -172,6 +171,10 @@ function Maps.Load(mapData)
 	for index, layer in ipairs(layers) do
 		if IsVisibleLayer(layer) then
 			add(Maps.Current.VisibleLayers, layer)
+		end
+
+		if IsObjLayer(layer) then
+			add(Maps.Current.ObjectLayers, layer)
 		end
 		
 		if IsMainLayer(layer) then
@@ -278,8 +281,8 @@ end
 ---relative to that corner
 ---@param col integer
 ---@param row integer
----@param offsetX number?
----@param offsetY number?
+---@param offsetX? number
+---@param offsetY? number
 ---@return number
 ---@return number
 function NativeTileIndicesToWorld(col, row, offsetX, offsetY)

@@ -34,11 +34,14 @@ once "engine/components/mover.lua"
 once "engine/components/player_controller.lua"
 once "engine/components/camera_controller.lua"
 once "engine/components/camera_target.lua"
-once "engine/components/collider.lua"
 once "engine/components/graphical.lua"
+once "engine/components/collider.lua"
 once "engine/components/facer.lua"
 once "engine/components/health.lua"
 once "engine/components/collector.lua"
+once "engine/components/collectable.lua"
+once "engine/components/coin_collector.lua"
+once "engine/components/coin.lua"
 once "engine/components/four_way_mover.lua"
 once "engine/components/four_way_controller.lua"
 
@@ -54,9 +57,10 @@ once "engine/components/colliders/point_collider.lua"
 once "engine/components/colliders/aabb_collider.lua"
 once "engine/components/colliders/circle_collider.lua"
 
--- Prefabs
+-- Prefabs (load these LAST)
 Prefabs = {}
 once "resources/prefabs/platformer_hero.prefab.lua"
+once "resources/prefabs/star.prefab.lua"
 
 if DEBUG then
 	ValidateManifest()
