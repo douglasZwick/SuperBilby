@@ -19,6 +19,7 @@ once "engine/component.lua"
 once "engine/camera.lua"
 once "engine/maps.lua"
 once "engine/tiles.lua"
+once "engine/content.lua"
 
 -- Systems
 once "engine/systems/input.lua"

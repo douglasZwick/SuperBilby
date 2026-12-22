@@ -1,5 +1,8 @@
 Prefabs.PlatformerHero = {
   Name = "PlatformerHero",
+  PlacementOffset = {
+    y = -Const.TILE_HALF,
+  },
   Aabb = {
     T = Const.TILE_SIZE,
     B = 0,

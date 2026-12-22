@@ -38,14 +38,37 @@ function Engine.Update()
   if btnp(stepBtn) then
     Engine.Step()
   end
+  if keyp("1") then
+    Space.DebugDrawEnabled = not Space.DebugDrawEnabled
+  end
   
+  Graphics:Cls()
+
+  if Engine.Paused then
+    local camInputX = 0
+    local camInputY = 0
+    
+    if btn(9) then
+      camInputX += 1
+    end
+    if btn(8) then
+      camInputX -= 1
+    end
+    if btn(10) then
+      camInputY += 1
+    end
+    if btn(11) then
+      camInputY -= 1
+    end
+
+    Cam:Add(camInputX, camInputY)
+  end
+
   -- Normally I would return early, but because I can't do that in Engine.Draw, I'm keeping the 
   --   full indented conditional block here for symmetry with that
   if not Engine.Paused or Engine.ShouldStep then
     IM.PreUpdate()
     
-    Graphics:Cls()
-
     Space:Update()
     Physics:Update()
   end
@@ -53,11 +76,10 @@ end
 
 
 function Engine.Draw()
+  Cam:PreDraw()
+
   if not Engine.Paused or Engine.ShouldStep then
     -- Maybe delete this...?
-    Cam:PreDraw()
-
-    Graphics:Draw()
     Space:PostUpdate()
     
     Graphics:IncrementPausableColorIndex()
@@ -67,6 +89,8 @@ function Engine.Draw()
     
     Engine.FrameCount += 1
   end
+
+  Graphics:Draw()
   
   Space:DebugDraw()
   Graphics:IncrementCyclingColorIndex()

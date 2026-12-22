@@ -91,9 +91,10 @@ end
 
 
 ---Finds and returns the column and row indices of the current map's Start tile
+---@param startTileName string
 ---@return integer
 ---@return integer
-local function FindStartColRow()
+local function FindStartColRow(startTileName)
 	for k, layer in ipairs(Maps.Current.ObjectLayers) do
 		local data = layer.bmp
 		local cols, rows = data:width(), data:height()
@@ -102,7 +103,7 @@ local function FindStartColRow()
 			for col = 0, cols - 1 do
 				local tileId = data:get(col, row)	--[[@as integer]]
 				
-				if TileTypes[tileId] == "Start" then
+				if TileTypes[tileId] == startTileName then
 					return col, row
 				end
 			end
@@ -194,10 +195,6 @@ function Maps.Load(mapData)
 	Maps.Current.Width = Const.TILE_SIZE * Maps.Current.Cols
 	Maps.Current.Height = Const.TILE_SIZE * Maps.Current.Rows
 	Maps.Current.MainLayerIndex = mainLayerIndex
-	
-	local startCol, startRow = FindStartColRow()
-	Maps.Current.StartCol = startCol
-	Maps.Current.StartRow = startRow
 	
 	if not Maps.PrintOnLoad then return end
 	
@@ -315,8 +312,13 @@ end
 
 
 ---Gets the starting (x, y) world-space position
+---@param startTileName string
 ---@return Userdata
-function GetWorldStartPos()
+function GetWorldStartPos(startTileName)
+	if Maps.Current.StartCol < 0 or Maps.Current.StartRow < 0 then
+		Maps.Current.StartCol, Maps.Current.StartRow = FindStartColRow(startTileName)
+	end
+	
 	local col, row = Maps.Current.StartCol, Maps.Current.StartRow
 	local x, y = NativeTileIndicesToWorld(col, row)
 	return vec(x + Const.TILE_HALF, y - Const.TILE_SIZE)

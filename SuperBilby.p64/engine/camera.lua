@@ -112,3 +112,57 @@ function Cam:SetBounded(x, y)
 	self:SetXBounded(x)
 	self:SetYBounded(y)
 end
+
+---Adds onto the camera's X position
+---@param x number
+function Cam:AddX(x)
+	self.Pos.x += x
+end
+---Adds onto the camera's Y position
+---@param y number
+function Cam:AddY(y)
+	self.Pos.y += y
+end
+
+---Adds onto the camera's X position, bounded by the current map's size
+---@param x number
+function Cam:AddXBounded(x)
+	self:SetXBounded(self.Pos.x + x)
+end
+---Adds onto the camera's Y position, bounded by the current map's size
+---@param y number
+function Cam:AddYBounded(y)
+	self:SetYBounded(self.Pos.y + y)
+end
+
+---Adds onto the camera's position
+---@param x number | Userdata
+---@param y? number
+function Cam:Add(x, y)
+	-- If one argument is passed, assume it's a table; otherwise, it's XY world coords
+	if y == nil then
+		---@cast x Userdata
+		y = x.y
+		x = x.x
+	end
+	---@cast x number
+
+	self:AddX(x)
+	self:AddY(y)
+end
+
+---Adds onto the camera's position, bounded by the current map's size
+---@param x number | Userdata
+---@param y? number
+function Cam:AddBounded(x, y)
+	-- If one argument is passed, assume it's a table; otherwise, it's XY world coords
+	if y == nil then
+		---@cast x Userdata
+		y = x.y
+		x = x.x
+	end
+	---@cast x number
+
+	self:AddXBounded(x)
+	self:AddYBounded(y)
+end

@@ -16,6 +16,7 @@ function Collider.New(owner)
 
   ---@type table<Collider, boolean>
   inst.Contacts = {}
+  inst.DebugDrawEnabled = true
 
   return inst
 end

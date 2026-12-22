@@ -69,7 +69,3 @@ Prefabs.BlueStar = {
     }
   }
 }
-
-RegisterTilePrefab("YellowStar", Prefabs.YellowStar)
-RegisterTilePrefab("RedStar", Prefabs.RedStar)
-RegisterTilePrefab("BlueStar", Prefabs.BlueStar)

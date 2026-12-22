@@ -22,7 +22,7 @@ function Cog.New(space)
 
   -- Specifically for the cog itself; debug draw must be toggled individually
   --   for each component, and that all happens independently of this flag
-  inst.DebugDrawEnabled = false
+  inst.DebugDrawEnabled = true
 
   return inst
 end
