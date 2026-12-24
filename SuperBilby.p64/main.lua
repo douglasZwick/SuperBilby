@@ -1,9 +1,12 @@
 printh("\27[2J\27[3J\27[H")
 
 include "once.lua"
+exclude "once.lua"
+exclude "main.lua"
 DEBUG = true
 
 -- General utilities
+once "ansi.lua"
 once "const.lua"
 once "log.lua"
 once "utils.lua"
@@ -19,7 +22,7 @@ once "engine/component.lua"
 once "engine/camera.lua"
 once "engine/maps.lua"
 once "engine/tiles.lua"
-once "engine/content.lua"
+once "engine/resources.lua"
 
 -- Systems
 once "engine/systems/input.lua"
@@ -58,14 +61,17 @@ once "engine/components/colliders/point_collider.lua"
 once "engine/components/colliders/aabb_collider.lua"
 once "engine/components/colliders/circle_collider.lua"
 
+RegisterResourceType("Prefabs", "prefab")
+RegisterResourceType("Scenes", "scene")
 -- Prefabs (load these LAST)
-Prefabs = {}
-once "resources/prefabs/platformer_hero.prefab.lua"
-once "resources/prefabs/star.prefab.lua"
+-- Prefabs = {}
+-- once "resources/prefabs/platformer_hero.prefab.lua"
+-- once "resources/prefabs/star.prefab.lua"
 
-if DEBUG then
-	ValidateManifest()
-end
+FinalizeManifest()
+-- if DEBUG then
+-- 	ValidateManifest()
+-- end
 
 
 function _init()

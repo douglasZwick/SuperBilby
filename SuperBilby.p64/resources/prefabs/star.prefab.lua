@@ -1,4 +1,4 @@
-Prefabs.YellowStar = {
+Resources.Prefabs.YellowStar = {
   Name = "YellowStar",
   Components = {
     { Class = AabbCollider },
@@ -22,7 +22,7 @@ Prefabs.YellowStar = {
   }
 }
 
-Prefabs.RedStar = {
+Resources.Prefabs.RedStar = {
   Name = "RedStar",
   Components = {
     { Class = AabbCollider },
@@ -46,7 +46,7 @@ Prefabs.RedStar = {
   }
 }
 
-Prefabs.BlueStar = {
+Resources.Prefabs.BlueStar = {
   Name = "BlueStar",
   Components = {
     { Class = AabbCollider },

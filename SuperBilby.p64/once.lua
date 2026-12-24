@@ -5,24 +5,47 @@
 --]]
 
 
-local includedFiles = {}
-local excludedFiles = {
-	[fullpath("main.lua")] = true,
-	[fullpath("once.lua")] = true,
-}
+---@type table<string, boolean>
+local includedPaths = {}
+---@type table<string, boolean>
+local excludedPaths = {}
 
 ---Includes the given filename if it hasn't already been included
----@param filename string
-function once(filename)
-	local path = fullpath(filename)
+---@param path string
+function once(path)
+	path = fullpath(path)
 	
-	if not includedFiles[path] then
-		includedFiles[path] = true
+	if not includedPaths[path] then
+		includedPaths[path] = true
 		include(path)
 	end
 end
 
 
+---Returns whether the given file path has been included via `once`
+---@param path string
+---@return boolean
+function IsIncluded(path)
+	return includedPaths[fullpath(path)] == true
+end
+
+
+---Adds the file to the exclusions list. This means it won't count as a "missing inclusion", but also it will prevent a resource file from being included automatically.
+---@param path string
+function exclude(path)
+	excludedPaths[fullpath(path)] = true
+end
+
+
+---Returns whether the given file path has been excluded via `exclude`
+---@param path string
+---@return boolean
+function IsExcluded(path)
+	return excludedPaths[fullpath(path)] == true
+end
+
+
+--[=====[
 ---Recursively gathers Lua file inclusion statistics
 ---@param path string
 ---@param stats { Total: integer, Excluded: integer, Included: integer, Missing: string[] }
@@ -37,7 +60,7 @@ local function ValidateDirectory(path, stats)
 
 			if excludedFiles[fullPath] then
 				stats.Excluded += 1
-			elseif includedFiles[fullPath] then
+			elseif includedPaths[fullPath] then
 				stats.Included += 1
 			else
 				add(stats.Missing, fullPath)
@@ -94,7 +117,6 @@ function ValidateManifest()
 		success and " OK" or " FAIL")
 	
 	local root = fullpath(".") .. "/"
-
 	for _, path in ipairs(stats.Missing) do
 		local relative = path:sub(#root + 1)
 		local dir, filename = relative:match("^(.-)([^/]+)$")
@@ -106,3 +128,4 @@ function ValidateManifest()
 	printh(blue .. bold .. "--                                --" .. reset)
 	printh(blue .. bold .. "------------------------------------" .. reset)
 end
+]=====]

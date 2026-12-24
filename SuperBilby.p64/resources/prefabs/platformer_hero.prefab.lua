@@ -1,4 +1,4 @@
-Prefabs.PlatformerHero = {
+Resources.Prefabs.PlatformerHero = {
   Name = "PlatformerHero",
   PlacementOffset = {
     y = -Const.TILE_HALF,

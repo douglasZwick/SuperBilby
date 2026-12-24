@@ -49,7 +49,7 @@ function Space:CreateObjectsFromMap(map)
       for col = 0, cols - 1 do
         local tileId = data:get(col, row) --[[@as integer]]
         local tileName = TileTypes[tileId]
-        local prefab = Prefabs[tileName]
+        local prefab = Resources.Prefabs[tileName]
 
         if prefab then
           local worldX, worldY = NativeTileIndicesToWorld(col, row,
