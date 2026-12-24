@@ -1,6 +1,9 @@
+local defaultDrawTarget = get_draw_target() --[[@as Userdata]]
+
 ---@class Graphics : System
 Graphics = {
-  Graphicals = {}, ---@type Graphical[]
+  ---@type Graphical[]
+  Graphicals = {},
   Dirty = false,
   -- What color to use to clear the screen.
   -- TODO:
@@ -13,6 +16,9 @@ Graphics = {
   -- Increments by one every frame, but can be paused. Preferred in non-debugging use cases.
   ---@type ColorIndex
   PausableColorIndex = 0,
+  ---@type Userdata
+  DefaultDrawTarget = defaultDrawTarget,
+  CurrentDrawTarget = defaultDrawTarget,
 }
 
 
@@ -53,6 +59,19 @@ function Graphics:Sort()
     return a.Priority < b.Priority
   end)
   self.Dirty = false
+end
+
+
+---Sets up the Graphics system to draw to the given target
+---@param drawTarget Userdata
+function Graphics:SetDrawTarget(drawTarget)
+  self.CurrentDrawTarget = drawTarget
+end
+
+
+---Resets the Graphics system so that it will draw to the default target
+function Graphics:ResetDrawTarget()
+  self.CurrentDrawTarget = self.DefaultDrawTarget
 end
 
 

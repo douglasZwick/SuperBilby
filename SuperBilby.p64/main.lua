@@ -63,6 +63,7 @@ once "engine/components/colliders/circle_collider.lua"
 
 RegisterResourceType("Prefabs", "prefab")
 RegisterResourceType("Scenes", "scene")
+RegisterResourceType("Fonts", "font")
 -- Prefabs (load these LAST)
 -- Prefabs = {}
 -- once "resources/prefabs/platformer_hero.prefab.lua"
