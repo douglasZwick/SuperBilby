@@ -5,6 +5,7 @@ Audio = {
     AirJump = { 1 },
     Land = { 2 },
     Star = { 3, 4 },
+    Typewriter = { 8 },
   },
 }
 

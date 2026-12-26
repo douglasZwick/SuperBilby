@@ -21,6 +21,10 @@ function TextRenderer.New(owner)
   inst.Dirty = true -- Does this renderer need to re-draw its buffer?
   ---@type Userdata | nil
   inst.Buffer = nil
+  inst.Typewriter = true
+  inst.TypewriterDelay = 4
+  inst.TypewriterTimer = 0
+  inst.TypewriterIndex = 0
 
   return inst
 end
@@ -67,14 +71,34 @@ function TextRenderer:MeasureText(text)
 end
 
 
--- function TextRenderer:Attached()
--- 	-- Register with systems here
--- end
+function TextRenderer:Update()
+  self.TypewriterTimer += 1
+
+  if self.TypewriterTimer < self.TypewriterDelay then return end
+  self.TypewriterTimer = 0
+
+  if self.TypewriterIndex >= #self.Text then return end
+  self.TypewriterIndex += 1
+
+  if self.Text:sub(self.TypewriterIndex, self.TypewriterIndex) == " " then return end
+  Audio:PlaySfx(Audio.Sfx.Typewriter)
+end
 
 
--- function TextRenderer:Detached()
--- 	-- Deregister from systems here
--- end
+function TextRenderer:Draw()
+  local x, y = self:GetWorldXY()
+  local length = min(self.TypewriterIndex, #self.Text)
+  for i = 1, length do
+    local char = self.Text:sub(i, i)
+    local width = self.Font.CharWidths[char]
+    local leftMargin = self.Font.LeftMargins[char] or 0
+    local rightMargin = self.Font.RightMargins[char] or 0
+    local sprite = self.Font.Gfx[char:byte()]
+    x += leftMargin
+    Graphics:DrawSprite(sprite.bmp, x, y)
+    x += width + rightMargin + self.CharSpacing
+  end
+end
 
 
 ---@class Cog

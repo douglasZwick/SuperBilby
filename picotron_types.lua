@@ -16,11 +16,6 @@ USERDATA = {}
 ---@alias Prefab table
 ---@alias Scene table
 
----@class Font
----@field Name string
----@field GfxPath string
----@field BlockWidth integer
----@field BlockHeight integer
----@field CharWidths table<string, integer>
----@field LeftMargins table<string, integer>
----@field RightMargins table<string, integer>
+---@class Sprite
+---@field bmp Userdata
+---@field flags integer

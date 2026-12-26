@@ -1,7 +1,7 @@
 ---@type Font
 Resources.Fonts.Tall = {
   Name = "Tall",
-  GfxPath = "gfx/tall.font.gfx",
+  Gfx = fetch("gfx/tall.font.gfx"),
   BlockWidth = 16,
   BlockHeight = 16,
   CharWidths = {},
@@ -113,6 +113,9 @@ CharWidth("{", 5)
 CharWidth("|", 2)
 CharWidth("}", 5)
 CharWidth("~", 8)
+
+CharWidth(string.char(150), 8)
+CharWidth(string.char(151), 10)
 
 local function LeftMargin(char, margin)
   Resources.Fonts.Tall.LeftMargins[char] = margin

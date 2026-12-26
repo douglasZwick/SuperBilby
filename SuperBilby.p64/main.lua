@@ -55,6 +55,7 @@ once "engine/components/graphicals/eyes.lua"
 once "engine/components/graphicals/point_graphic.lua"
 once "engine/components/graphicals/aabb_graphic.lua"
 once "engine/components/graphicals/circle_graphic.lua"
+once "engine/components/graphicals/text_renderer.lua"
 
 -- Colliders
 once "engine/components/colliders/point_collider.lua"
@@ -64,15 +65,9 @@ once "engine/components/colliders/circle_collider.lua"
 RegisterResourceType("Prefabs", "prefab")
 RegisterResourceType("Scenes", "scene")
 RegisterResourceType("Fonts", "font")
--- Prefabs (load these LAST)
--- Prefabs = {}
--- once "resources/prefabs/platformer_hero.prefab.lua"
--- once "resources/prefabs/star.prefab.lua"
+once "resources/fonts/fonts.lua"
 
 FinalizeManifest()
--- if DEBUG then
--- 	ValidateManifest()
--- end
 
 
 function _init()

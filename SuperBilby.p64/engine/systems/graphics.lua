@@ -107,12 +107,12 @@ end
 
 
 ---Draws a sprite with the given index at the given world-space coordinates
----@param tileIndex integer
+---@param sprite number | Userdata
 ---@param x number
 ---@param y number
-function Graphics:DrawSprite(tileIndex, x, y)
+function Graphics:DrawSprite(sprite, x, y)
   local screenX, screenY = Graphics.WorldToScreenXY(x, y)
-  spr(tileIndex, screenX, screenY)
+  spr(sprite, screenX, screenY)
 end
 
 

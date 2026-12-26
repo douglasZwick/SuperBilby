@@ -18,6 +18,13 @@ function Graphical.New(owner)
 end
 
 
+function Graphical:GetWorldX() return self.Owner.Pos.x + self.Offset.x end
+function Graphical:GetWorldY() return self.Owner.Pos.y + self.Offset.y end
+function Graphical:GetWorldXY()
+  return self.Owner.Pos.x + self.Offset.x, self.Owner.Pos.y + self.Offset.y
+end
+
+
 function Graphical:SetPriority(priority)
   self.Priority = priority
   Graphics.Dirty = true
