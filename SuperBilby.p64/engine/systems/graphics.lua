@@ -75,6 +75,11 @@ function Graphics:ResetDrawTarget()
 end
 
 
+function Graphics:Pal(c0, c1, p)
+  pal(c0, c1, p)
+end
+
+
 ---Politely asks each graphical to draw itself
 function Graphics:Draw()
   Maps.Draw()

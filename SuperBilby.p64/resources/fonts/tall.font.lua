@@ -7,6 +7,8 @@ Resources.Fonts.Tall = {
   CharWidths = {},
   LeftMargins = {},
   RightMargins = {},
+  MainColorIndex = 7,
+  ShadowColorIndex = 19,
 }
 
 local function CharWidth(char, width)
