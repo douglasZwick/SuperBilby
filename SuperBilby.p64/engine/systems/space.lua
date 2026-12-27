@@ -28,7 +28,7 @@ function Space:Init()
 
   local textTest = self:Create("TextTest", startPos.x - 150, startPos.y)
   local textRenderer = textTest:Add(TextRenderer.New(textTest))
-  textRenderer.Text = "Collect the stars if you want, I don't care, I'm not your dad " .. string.char(151) .. "Dad"
+  textRenderer.Text = "Collect the \1\10stars\2 if you want, I don't care, I'm not your dad " .. string.char(151) .. "Dad"
   
   for _, cog in ipairs(self.List) do
     cog:Init()

@@ -75,8 +75,14 @@ function Graphics:ResetDrawTarget()
 end
 
 
-function Graphics:Pal(c0, c1, p)
-  pal(c0, c1, p)
+---Adjusts Picotron palettes accordingly. See manual for details:
+---https://www.lexaloffle.com/dl/docs/picotron_manual.html#pal
+---@overload fun(self:Graphics)
+---@overload fun(self:Graphics, p: integer)
+---@overload fun(self:Graphics, c0: integer, c1: integer, p?: integer)
+---@param ... integer
+function Graphics:Pal(...)
+  pal(...)
 end
 
 

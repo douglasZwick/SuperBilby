@@ -4,7 +4,9 @@ TextRenderer = {
   Name = "TextRenderer",
   Code = {
     Color = 1,
-    Shadow = 2,
+    ColorEnd = 2,
+    Shadow = 3,
+    ShadowEnd = 4,
   },
 }
 TextRenderer.__index = setmetatable(TextRenderer, Graphical)
@@ -19,6 +21,8 @@ function TextRenderer.New(owner)
 
   inst.Text = "ABCXYZ abcxyz 0123 ?!.,"
   inst.Font = Resources.Fonts.Tall
+  inst.MainColorIndex = 7
+  inst.ShadowColorIndex = 21
   inst.HorizAlign = TextAlign.Left
   inst.VertAlign = TextAlign.Top
   inst.CharSpacing = 0
@@ -27,7 +31,7 @@ function TextRenderer.New(owner)
   inst.Dirty = true -- Does this renderer need to re-draw its buffer?
   ---@type Userdata | nil
   inst.Buffer = nil
-  inst.Typewriter = true
+  inst.Typewriter = false
   inst.TypewriterDelay = 4
   inst.TypewriterTimer = 0
   inst.TypewriterIndex = 0
@@ -110,33 +114,15 @@ function TextRenderer.IsPrintable(code)
 end
 
 
-local function get_pal_rgb_str(c, pal_bank)
-  pal_bank = pal_bank or 0
-  local addr = 0x5000 + pal_bank * 256 + c * 4
-  local pal_rgb = peek4(addr) & 0xffffff
-  return ("#%06X"):format(pal_rgb)
-end
-
-local firstDraw = true
 function TextRenderer:Draw()
   local x, y = self:GetWorldXY()
-  local length = min(self.TypewriterIndex, #self.Text)
-  local mainColorIndex, shadowColorIndex = nil, nil
+  local length = self.Typewriter and min(self.TypewriterIndex, #self.Text) or #self.Text
 
-  if firstDraw then
-    Debug.Log(get_pal_rgb_str(63) .. " | " .. get_pal_rgb_str(7))
-  end
-  pal(63, 7)
-  if firstDraw then
-    Debug.Log(get_pal_rgb_str(63) .. " | " .. get_pal_rgb_str(7))
-    Debug.Log(get_pal_rgb_str(7) .. " | " .. get_pal_rgb_str(10))
-  end
-  pal(7, 10)
-  if firstDraw then
-    Debug.Log(get_pal_rgb_str(7) .. " | " .. get_pal_rgb_str(10))
-  end
+  Graphics:Pal(self.Font.MainColorIndex, self.MainColorIndex)
+  Graphics:Pal(self.Font.ShadowColorIndex, self.ShadowColorIndex)
 
-  for i = 1, length do
+  local i = 1
+  while i <= length do
     local char = self.Text:sub(i, i)
     local code = char:byte()
     
@@ -147,36 +133,29 @@ function TextRenderer:Draw()
       local sprite = self.Font.Gfx[code]
       x += leftMargin
 
-      if mainColorIndex then
-        Graphics:Pal(self.Font.MainColorIndex, mainColorIndex)
-      end
-
-      if shadowColorIndex then
-        Graphics:Pal(self.Font.ShadowColorIndex, shadowColorIndex)
-      end
-
       Graphics:DrawSprite(sprite.bmp, x, y)
+
       x += width + rightMargin + self.CharSpacing
     else
-      if code == TextRenderer.Code.Color then
+      if     code == TextRenderer.Code.Color then
         i += 1
-        mainColorIndex = self.Text:sub(i, i)
+        local mainColorIndex = self.Text:sub(i, i):byte()
+        Graphics:Pal(self.Font.MainColorIndex, mainColorIndex)
+      elseif code == TextRenderer.Code.ColorEnd then
+        Graphics:Pal(self.Font.MainColorIndex, self.Font.MainColorIndex)
       elseif code == TextRenderer.Code.Shadow then
         i += 1
-        shadowColorIndex = self.Text:sub(i, i)
+        local shadowColorIndex = self.Text:sub(i, i):byte()
+        Graphics:Pal(self.Font.ShadowColorIndex, shadowColorIndex)
+      elseif code == TextRenderer.Code.ShadowEnd then
+        Graphics:Pal(self.Font.ShadowColorIndex, self.Font.ShadowColorIndex)
       end
     end
+
+    i += 1
   end
 
-  if firstDraw then
-    Debug.Log(get_pal_rgb_str(7) .. " | " .. get_pal_rgb_str(63))
-  end
-  pal(7, 63)
-  if firstDraw then
-    Debug.Log(get_pal_rgb_str(7) .. " | " .. get_pal_rgb_str(63))
-  end
-
-  firstDraw = false
+  Graphics:Pal(0)
 end
 
 
