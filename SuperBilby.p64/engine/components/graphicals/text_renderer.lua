@@ -32,8 +32,28 @@ TextRenderer = {
   },
   ---Maps Unicode codepoints to proprietary character IDs
   ---@type table<integer, integer>
-  IdMap = {
-
+  IdMap = {},
+  Diacritics = {
+    Grave = 0,
+    Acute = 1,
+    Circumflex = 2,
+    Tilde = 3,
+    Diaeresis = 4,
+    Ring = 5,
+    Macron = 6,
+    Breve = 7,
+    Ogonek = 8,
+    Dot = 9,
+    Caron = 10,
+    DoubleAcute = 11,
+    Cedilla = 12,
+    Hook = 13,
+    DoubleGrave = 14,
+  },
+  Placements = {
+    Top = 0,
+    Bottom = 1,
+    Middle = 2,
   }
 }
 TextRenderer.__index = setmetatable(TextRenderer, Graphical)
@@ -354,3 +374,105 @@ Overflow = {
 ---@field Style StyleState
 
 ---@alias TextEvent table<string, number>
+
+
+---Creates a CharId for a decomposed accented letter and adds it to the IdMap.
+--- - `precomposedLetter` must be a case-sensitive precomposed UTF-8 accented Roman letter
+--- - `nakedLetter` must be a case-sensitive ASCII Roman letter
+--- - `diacritic` must be an integer from TextRenderer.Diacritics
+--- - `diacriticPlacement` must be an integer from TextRenderer.Placements
+---@param precomposedLetter string
+---@param nakedLetter string
+---@param diacritic integer
+---@param diacriticPlacement integer
+local function AddComposedId(precomposedLetter, nakedLetter, diacritic, diacriticPlacement)
+  assert(utf8.len(precomposedLetter) == 1,
+    "Please provide exactly one case-sensitive precomposed UTF-8 accented Roman letter")
+  assert(nakedLetter:match("^[A-Za-z]$"),
+    "Please provide exactly case-sensitive ASCII Roman letter")
+  assert(0 <= diacritic and diacritic <= 14,
+    "Unsupported diacritic code. Please select from TextRenderer.Diacritics")
+  assert(0 <= diacriticPlacement and diacriticPlacement <= 2,
+    "Unsupported diacritic placement. Please select from TextRenderer.Placements")
+  local letterBits = nakedLetter:byte()
+  local composeBit = 1 << 8
+  local diacriticBits = diacritic << 9
+  local placementBits = diacriticPlacement << 13
+  local charId = letterBits | composeBit | diacriticBits | placementBits
+  TextRenderer.IdMap[utf8.codepoint(precomposedLetter)] = charId
+end
+
+AddComposedId("Š", "S", TextRenderer.Diacritics.Caron, TextRenderer.Placements.Top)
+AddComposedId("Ž", "Z", TextRenderer.Diacritics.Caron, TextRenderer.Placements.Top)
+AddComposedId("š", "s", TextRenderer.Diacritics.Caron, TextRenderer.Placements.Top)
+AddComposedId("ž", "z", TextRenderer.Diacritics.Caron, TextRenderer.Placements.Top)
+
+AddComposedId("Ÿ", "Y", TextRenderer.Diacritics.Diaeresis, TextRenderer.Placements.Top)
+
+AddComposedId("À", "A", TextRenderer.Diacritics.Grave, TextRenderer.Placements.Top)
+AddComposedId("Á", "A", TextRenderer.Diacritics.Acute, TextRenderer.Placements.Top)
+AddComposedId("Â", "A", TextRenderer.Diacritics.Circumflex, TextRenderer.Placements.Top)
+AddComposedId("Ã", "A", TextRenderer.Diacritics.Tilde, TextRenderer.Placements.Top)
+AddComposedId("Ä", "A", TextRenderer.Diacritics.Diaeresis, TextRenderer.Placements.Top)
+AddComposedId("Å", "A", TextRenderer.Diacritics.Ring, TextRenderer.Placements.Top)
+
+AddComposedId("Ç", "C", TextRenderer.Diacritics.Cedilla, TextRenderer.Placements.Bottom)
+
+AddComposedId("È", "E", TextRenderer.Diacritics.Grave, TextRenderer.Placements.Top)
+AddComposedId("É", "E", TextRenderer.Diacritics.Acute, TextRenderer.Placements.Top)
+AddComposedId("Ê", "E", TextRenderer.Diacritics.Circumflex, TextRenderer.Placements.Top)
+AddComposedId("Ë", "E", TextRenderer.Diacritics.Diaeresis, TextRenderer.Placements.Top)
+
+AddComposedId("Ì", "I", TextRenderer.Diacritics.Grave, TextRenderer.Placements.Top)
+AddComposedId("Í", "I", TextRenderer.Diacritics.Acute, TextRenderer.Placements.Top)
+AddComposedId("Î", "I", TextRenderer.Diacritics.Circumflex, TextRenderer.Placements.Top)
+AddComposedId("Ï", "I", TextRenderer.Diacritics.Diaeresis, TextRenderer.Placements.Top)
+
+AddComposedId("Ñ", "N", TextRenderer.Diacritics.Tilde, TextRenderer.Placements.Top)
+
+AddComposedId("Ò", "O", TextRenderer.Diacritics.Grave, TextRenderer.Placements.Top)
+AddComposedId("Ó", "O", TextRenderer.Diacritics.Acute, TextRenderer.Placements.Top)
+AddComposedId("Ô", "O", TextRenderer.Diacritics.Circumflex, TextRenderer.Placements.Top)
+AddComposedId("Õ", "O", TextRenderer.Diacritics.Tilde, TextRenderer.Placements.Top)
+AddComposedId("Ö", "O", TextRenderer.Diacritics.Diaeresis, TextRenderer.Placements.Top)
+
+AddComposedId("Ù", "U", TextRenderer.Diacritics.Grave, TextRenderer.Placements.Top)
+AddComposedId("Ú", "U", TextRenderer.Diacritics.Acute, TextRenderer.Placements.Top)
+AddComposedId("Û", "U", TextRenderer.Diacritics.Circumflex, TextRenderer.Placements.Top)
+AddComposedId("Ü", "U", TextRenderer.Diacritics.Diaeresis, TextRenderer.Placements.Top)
+
+AddComposedId("Ý", "Y", TextRenderer.Diacritics.Acute, TextRenderer.Placements.Top)
+
+AddComposedId("à", "a", TextRenderer.Diacritics.Grave, TextRenderer.Placements.Top)
+AddComposedId("á", "a", TextRenderer.Diacritics.Acute, TextRenderer.Placements.Top)
+AddComposedId("â", "a", TextRenderer.Diacritics.Circumflex, TextRenderer.Placements.Top)
+AddComposedId("ã", "a", TextRenderer.Diacritics.Tilde, TextRenderer.Placements.Top)
+AddComposedId("ä", "a", TextRenderer.Diacritics.Diaeresis, TextRenderer.Placements.Top)
+AddComposedId("å", "a", TextRenderer.Diacritics.Ring, TextRenderer.Placements.Top)
+
+AddComposedId("ç", "c", TextRenderer.Diacritics.Cedilla, TextRenderer.Placements.Bottom)
+
+AddComposedId("è", "e", TextRenderer.Diacritics.Grave, TextRenderer.Placements.Top)
+AddComposedId("é", "e", TextRenderer.Diacritics.Acute, TextRenderer.Placements.Top)
+AddComposedId("ê", "e", TextRenderer.Diacritics.Circumflex, TextRenderer.Placements.Top)
+AddComposedId("ë", "e", TextRenderer.Diacritics.Diaeresis, TextRenderer.Placements.Top)
+
+AddComposedId("ì", "i", TextRenderer.Diacritics.Grave, TextRenderer.Placements.Top)
+AddComposedId("í", "i", TextRenderer.Diacritics.Acute, TextRenderer.Placements.Top)
+AddComposedId("î", "i", TextRenderer.Diacritics.Circumflex, TextRenderer.Placements.Top)
+AddComposedId("ï", "i", TextRenderer.Diacritics.Diaeresis, TextRenderer.Placements.Top)
+
+AddComposedId("ñ", "n", TextRenderer.Diacritics.Tilde, TextRenderer.Placements.Top)
+
+AddComposedId("ò", "o", TextRenderer.Diacritics.Grave, TextRenderer.Placements.Top)
+AddComposedId("ó", "o", TextRenderer.Diacritics.Acute, TextRenderer.Placements.Top)
+AddComposedId("ô", "o", TextRenderer.Diacritics.Circumflex, TextRenderer.Placements.Top)
+AddComposedId("õ", "o", TextRenderer.Diacritics.Tilde, TextRenderer.Placements.Top)
+AddComposedId("ö", "o", TextRenderer.Diacritics.Diaeresis, TextRenderer.Placements.Top)
+
+AddComposedId("ù", "u", TextRenderer.Diacritics.Grave, TextRenderer.Placements.Top)
+AddComposedId("ú", "u", TextRenderer.Diacritics.Acute, TextRenderer.Placements.Top)
+AddComposedId("û", "u", TextRenderer.Diacritics.Circumflex, TextRenderer.Placements.Top)
+AddComposedId("ü", "u", TextRenderer.Diacritics.Diaeresis, TextRenderer.Placements.Top)
+
+AddComposedId("ÿ", "y", TextRenderer.Diacritics.Diaeresis, TextRenderer.Placements.Top)

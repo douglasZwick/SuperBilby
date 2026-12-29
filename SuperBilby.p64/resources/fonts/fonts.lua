@@ -12,3 +12,10 @@
 ---@field ColorIndex integer
 ---@field HalftoneIndex integer
 ---@field ShadowIndex integer
+---@field DefaultDiacriticOffets DiacriticOffsetTable
+---@field DiacriticOverrides table<integer, Userdata>
+
+---@class DiacriticOffsetTable
+---@field [1] table<integer, Userdata>
+---@field [2] table<integer, Userdata>
+---@field [3] table<integer, Userdata>

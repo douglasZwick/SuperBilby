@@ -10,6 +10,10 @@ Resources.Fonts.Tall = {
   ColorIndex = 7,
   HalftoneIndex = 6,
   ShadowIndex = 19,
+  DefaultDiacriticOffets = {
+    {}, {}, {},
+  },
+  DiacriticOverrides = {},
 }
 
 local function CharWidth(char, width)
@@ -153,3 +157,17 @@ end
 RightMargin("(", -1)
 RightMargin("[", -1)
 RightMargin("{", -1)
+
+
+---Sets the default x, y offset values for the given diacritic with the given placement
+---@param diacritic integer
+---@param placement integer
+---@param x integer
+---@param y integer
+local function DefaultDiacriticOffset(placement, diacritic, x, y)
+  Resources.Fonts.Tall.DefaultDiacriticOffets[placement][diacritic] = vec(x, y)
+end
+
+local TR = TextRenderer
+
+DefaultDiacriticOffset(TR.Placements.Top, TR.Diacritics.Grave, 0, 0)
