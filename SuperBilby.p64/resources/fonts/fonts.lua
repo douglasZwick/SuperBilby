@@ -6,8 +6,9 @@
 ---@field Gfx Sprite[]
 ---@field BlockWidth integer
 ---@field BlockHeight integer
----@field CharWidths table<string, integer>
----@field LeftMargins table<string, integer>
----@field RightMargins table<string, integer>
----@field MainColorIndex integer
----@field ShadowColorIndex integer
+---@field CharWidths table<integer, integer>
+---@field LeftMargins table<integer, integer>
+---@field RightMargins table<integer, integer>
+---@field ColorIndex integer
+---@field HalftoneIndex integer
+---@field ShadowIndex integer

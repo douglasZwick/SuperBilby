@@ -44,6 +44,6 @@
         "table": "default",
         "table.clear": "disable",
         "table.new": "disable",
-        "utf8": "disable"
+        "utf8": "default"
     }
 }

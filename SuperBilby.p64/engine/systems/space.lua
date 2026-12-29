@@ -26,9 +26,13 @@ function Space:Init()
 
   local startPos = GetWorldStartPos("PlatformerHero")
 
-  local textTest = self:Create("TextTest", startPos.x - 150, startPos.y)
+  local textTest = self:Create("TextTest", startPos.x - 200, startPos.y)
   local textRenderer = textTest:Add(TextRenderer.New(textTest))
-  textRenderer.Text = "Collect the \1\10stars\2 if you want, I don't care, I'm not your dad " .. string.char(151) .. "Dad"
+  -- textRenderer.Text = "<color=12>Hw&aelig;t!</> We <color=8>Gar-Dena</> in gear-dagum, "
+  --   .. "<color=10>&thorn;eod-cyninga &thorn;rym gefrunon</>, hu &eth;a &aelig;&thorn;elingas ellen fremedon."
+  textRenderer.Text = "Pack my <color=10>box</> with five dozen liquor jugs, please. "
+    .. "We have a long journey ahead of us, and we're gonna need all the booze we can get. "
+    .. "I'll drive."
   
   for _, cog in ipairs(self.List) do
     cog:Init()

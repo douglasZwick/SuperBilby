@@ -7,12 +7,13 @@ Resources.Fonts.Tall = {
   CharWidths = {},
   LeftMargins = {},
   RightMargins = {},
-  MainColorIndex = 7,
-  ShadowColorIndex = 19,
+  ColorIndex = 7,
+  HalftoneIndex = 6,
+  ShadowIndex = 19,
 }
 
 local function CharWidth(char, width)
-  Resources.Fonts.Tall.CharWidths[char] = width
+  Resources.Fonts.Tall.CharWidths[utf8.codepoint(char)] = width
 end
 
 CharWidth(" ", 3)
@@ -116,11 +117,24 @@ CharWidth("|", 2)
 CharWidth("}", 5)
 CharWidth("~", 8)
 
-CharWidth(string.char(150), 8)
-CharWidth(string.char(151), 10)
+CharWidth("•", 3)  -- bullet
+CharWidth("–", 8)  -- en dash
+CharWidth("—", 10) -- em dash
+CharWidth("·", 2)  -- middle dot
+CharWidth("¼", 6)  -- fraction 1/4
+CharWidth("½", 6)  -- fraction 1/2
+CharWidth("¾", 6)  -- fraction 3/4
+
+CharWidth("Æ", 8)  -- capital ae ligature
+CharWidth("Ð", 7)  -- capital eth
+CharWidth("Þ", 6)  -- capital thorn
+CharWidth("ß", 6)  -- eszett (sz ligature)
+CharWidth("æ", 8)  -- lowercase ae ligature
+CharWidth("ð", 5)  -- lowercase eth
+CharWidth("þ", 5)  -- lowercase thorn
 
 local function LeftMargin(char, margin)
-  Resources.Fonts.Tall.LeftMargins[char] = margin
+  Resources.Fonts.Tall.LeftMargins[utf8.codepoint(char)] = margin
 end
 
 LeftMargin(",", -1)
@@ -130,8 +144,10 @@ LeftMargin("]", -1)
 LeftMargin("j", -2)
 LeftMargin("}", -1)
 
+LeftMargin("Ð", -1)
+
 local function RightMargin(char, margin)
-  Resources.Fonts.Tall.RightMargins[char] = margin
+  Resources.Fonts.Tall.RightMargins[utf8.codepoint(char)] = margin
 end
 
 RightMargin("(", -1)
