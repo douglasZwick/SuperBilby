@@ -10,8 +10,15 @@ Resources.Fonts.Tall = {
   ColorIndex = 7,
   HalftoneIndex = 6,
   ShadowIndex = 19,
-  DefaultDiacriticOffets = {
-    {}, {}, {},
+  DefaultDiacriticOffsets = {
+    [TextRenderer.Placements.Above] = {
+      [false] = {}, -- uppercase
+      [true] = {},  -- lowercase
+    },
+    [TextRenderer.Placements.Below] = {
+      [false] = {}, -- uppercase
+      [true] = {},  -- lowercase
+    },
   },
   DiacriticOverrides = {},
 }
@@ -159,15 +166,73 @@ RightMargin("[", -1)
 RightMargin("{", -1)
 
 
----Sets the default x, y offset values for the given diacritic with the given placement
----@param diacritic integer
----@param placement integer
----@param x integer
----@param y integer
-local function DefaultDiacriticOffset(placement, diacritic, x, y)
-  Resources.Fonts.Tall.DefaultDiacriticOffets[placement][diacritic] = vec(x, y)
-end
-
 local TR = TextRenderer
 
-DefaultDiacriticOffset(TR.Placements.Top, TR.Diacritics.Grave, 0, 0)
+---Sets the default x, y offset values for the given diacritic with the given placement
+--- - `placement` should be from TextRenderer.Placements
+--- - `lowercase` should be true or false if setting an offset for an Above diacritic; leaving it `nil` sets the given offset for both upper- and lowercase values
+--- - `diacritic` should be from TextRenderer.Diacritics
+--- - `x` and `y` should be integers measuring pixels from the top-left corner, Y-down (for once!)
+---@param placement integer
+---@param lowercase boolean?
+---@param diacritic integer
+---@param x integer
+---@param y integer
+local function DefaultDiacriticOffset(placement, lowercase, diacritic, x, y)
+  if lowercase == nil then
+    DefaultDiacriticOffset(placement, true, diacritic, x, y)
+    DefaultDiacriticOffset(placement, false, diacritic, x, y)
+  else
+    Resources.Fonts.Tall.DefaultDiacriticOffsets[placement][lowercase][diacritic] = vec(x, y)
+  end
+end
+
+DefaultDiacriticOffset(TR.Placements.Above, false, TR.Diacritics.Grave, 1, 0)
+DefaultDiacriticOffset(TR.Placements.Above, false, TR.Diacritics.Acute, 1, 0)
+DefaultDiacriticOffset(TR.Placements.Above, false, TR.Diacritics.Circumflex, 1, 0)
+DefaultDiacriticOffset(TR.Placements.Above, false, TR.Diacritics.Tilde, 0, 0)
+DefaultDiacriticOffset(TR.Placements.Above, false, TR.Diacritics.Diaeresis, 1, 1)
+DefaultDiacriticOffset(TR.Placements.Above, false, TR.Diacritics.Ring, 1, 0)
+DefaultDiacriticOffset(TR.Placements.Above, false, TR.Diacritics.Macron, 1, 0)
+DefaultDiacriticOffset(TR.Placements.Above, false, TR.Diacritics.Breve, 0, 0)
+DefaultDiacriticOffset(TR.Placements.Above, false, TR.Diacritics.Dot, 2, 1)
+DefaultDiacriticOffset(TR.Placements.Above, false, TR.Diacritics.Caron, 1, 0)
+DefaultDiacriticOffset(TR.Placements.Above, false, TR.Diacritics.DoubleAcute, 0, 0)
+DefaultDiacriticOffset(TR.Placements.Above, false, TR.Diacritics.Hook, 2, 0)
+DefaultDiacriticOffset(TR.Placements.Above, false, TR.Diacritics.DoubleGrave, 0, 0)
+
+DefaultDiacriticOffset(TR.Placements.Above, true, TR.Diacritics.Grave, 0, 2)
+DefaultDiacriticOffset(TR.Placements.Above, true, TR.Diacritics.Acute, 1, 2)
+DefaultDiacriticOffset(TR.Placements.Above, true, TR.Diacritics.Circumflex, 0, 2)
+DefaultDiacriticOffset(TR.Placements.Above, true, TR.Diacritics.Tilde, 0, 2)
+DefaultDiacriticOffset(TR.Placements.Above, true, TR.Diacritics.Diaeresis, 0, 3)
+DefaultDiacriticOffset(TR.Placements.Above, true, TR.Diacritics.Ring, 0, 2)
+DefaultDiacriticOffset(TR.Placements.Above, true, TR.Diacritics.Macron, 0, 2)
+DefaultDiacriticOffset(TR.Placements.Above, true, TR.Diacritics.Breve, 0, 2)
+DefaultDiacriticOffset(TR.Placements.Above, true, TR.Diacritics.Dot, 2, 3)
+DefaultDiacriticOffset(TR.Placements.Above, true, TR.Diacritics.Caron, 0, 2)
+DefaultDiacriticOffset(TR.Placements.Above, true, TR.Diacritics.DoubleAcute, 0, 2)
+DefaultDiacriticOffset(TR.Placements.Above, true, TR.Diacritics.Hook, 1, 2)
+DefaultDiacriticOffset(TR.Placements.Above, true, TR.Diacritics.DoubleGrave, 0, 2)
+
+DefaultDiacriticOffset(TR.Placements.Below, nil, TR.Diacritics.Ogonek, 4, 0)
+DefaultDiacriticOffset(TR.Placements.Below, nil, TR.Diacritics.Cedilla, 1, 0)
+
+---Sets override x, y offset values for the given precomposed accented letter
+---@param char string
+---@param x integer
+---@param y integer
+local function DiacriticOffsetOverride(char, x, y)
+  local charId = TextRenderer.UnicodeToCharId(utf8.codepoint(char))
+  Resources.Fonts.Tall.DiacriticOverrides[charId] = vec(x, y)
+end
+
+DiacriticOffsetOverride("Ì", 0, 0)
+DiacriticOffsetOverride("Í", 0, 0)
+DiacriticOffsetOverride("Î", 0, 0)
+DiacriticOffsetOverride("Ï", 0, 1)
+
+DiacriticOffsetOverride("ì", -2, 2)
+DiacriticOffsetOverride("í", 0, 2)
+DiacriticOffsetOverride("î", -1, 2)
+DiacriticOffsetOverride("ï", -1, 3)

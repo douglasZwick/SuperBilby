@@ -12,10 +12,10 @@
 ---@field ColorIndex integer
 ---@field HalftoneIndex integer
 ---@field ShadowIndex integer
----@field DefaultDiacriticOffets DiacriticOffsetTable
----@field DiacriticOverrides table<integer, Userdata>
+---@field DefaultDiacriticOffsets table<integer, table<boolean, DiacriticOffset>>
+---@field DiacriticOverrides ComposedIdOffset
 
----@class DiacriticOffsetTable
----@field [1] table<integer, Userdata>
----@field [2] table<integer, Userdata>
----@field [3] table<integer, Userdata>
+---Keyed by values in TextRenderer.Diacritics
+---@alias DiacriticOffset table<integer, Userdata>
+---Keyed by values composed via AddComposedId
+---@alias ComposedIdOffset table<integer, Userdata>

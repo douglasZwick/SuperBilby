@@ -51,10 +51,18 @@ TextRenderer = {
     DoubleGrave = 14,
   },
   Placements = {
-    Top = 0,
-    Bottom = 1,
-    Middle = 2,
-  }
+    Above = 0,
+    Below = 1,
+  },
+  ComposeBit = 1 << 8,
+  LowercaseBit = 1 << 5,
+  LetterMask = (1 << 8) - 1,
+  DiacriticMask = (1 << 4) - 1,
+  PlacementMask = (1 << 2) - 1,
+  DiacriticBitsIndex = 9,
+  PlacementBitsIndex = 13,
+  LowercaseICharCode = 105,
+  DotlessLowercaseICharCode = 127,
 }
 TextRenderer.__index = setmetatable(TextRenderer, Graphical)
 
@@ -81,13 +89,15 @@ function TextRenderer.New(owner)
   inst.Dirty = true -- Does this renderer need to re-draw its buffer?
   ---@type Userdata | nil
   inst.Buffer = nil
-  inst.Typewriter = true
+  inst.Typewriter = false
   inst.TypewriterDelay = 4
   inst.TypewriterTimer = inst.TypewriterDelay
   inst.TypewriterIndex = 0
   inst.TypewriterAdvanceSpeed = 1
-  ---@type (TextRun | TextEvent)[]
+  ---@type TextRun[]
   inst.TextRuns = {}
+  ---@type table<integer, TextEvent[]>
+  inst.TextEvents = {}
 
   return inst
 end
@@ -101,21 +111,149 @@ function TextRenderer.UnicodeToCharId(unicode)
 end
 
 
+---Returns whether the given character ID has its compose bit set
+---@param charId integer
+---@return boolean
+function TextRenderer.IsComposedId(charId)
+  return (charId & TextRenderer.ComposeBit) != 0
+end
+
+
+---Parses a string into an array of TextRuns
+---@param text string
+---@return TextRun[]
+---@return table<integer, TextEvent>
+---@return integer[]
+function TextRenderer.Parse(text)
+  ---@type integer[]
+  local charIds = {}
+  ---@type TextRun[]
+  local textRuns = {}
+  ---@type table<integer, TextEvent>
+  local textEvents = {}
+  ---@type StyleState[]
+  local stack = {
+    { Color = -1, Halftone = -1, Shadow = -1 },
+  }
+
+  ---@return StyleState
+  local function currentStyle()
+    local top = stack[#stack]
+    return {
+      Color = top.Color,
+      Halftone = top.Halftone,
+      Shadow = top.Shadow,
+    }
+  end
+
+  local i = 1
+  local length = #text
+  while i <= length do
+    local tagStartIndex, tagEndIndex, rawTag = text:find("<(.-)>", i)
+    local textEndIndex = tagStartIndex and (tagStartIndex - 1) or length
+
+    if textEndIndex >= i then
+      local textFragment = text:sub(i, textEndIndex)
+      textFragment = textFragment:gsub("&([%w_]+);", TextRenderer.EntitySubstitutions)
+      local fragmentIds = {}
+
+      for _, codepoint in utf8.codes(textFragment) do
+        local charId = TextRenderer.UnicodeToCharId(codepoint)
+        add(charIds, charId)
+        add(fragmentIds, charId)
+      end
+      
+      add(textRuns, {
+        Text = textFragment,
+        CharIds = fragmentIds,
+        Style = currentStyle(),
+      })
+    end
+
+    if not tagStartIndex then
+      break
+    end
+
+    -- If the tag starts with /, then it's a closing tag. All closing tags are identical and merely restore the previous style, nothing more, regardless of their name. </color> == </b> == </> etc.
+    if rawTag:sub(1, 1) == "/" then
+      -- Because we hit a closing tag, we want to pop the current style
+      if #stack > 1 then
+        table.remove(stack) -- Omitting the index is like pop()
+      else
+        printh(Ansi.Yellow .. "Warning: '" .. text
+        .. "' tried to pop an empty style stack. Does it have too many closing tags?")
+      end
+    else
+      local tagName, tagVal = rawTag:match("^([%w_]+)=?(.*)$")
+      tagName = tagName:lower()
+      
+      if tagName == "delay" and tagVal != "" then
+        local delay = tonumber((tagVal:gsub('^["\'](.-)["\']$', "%1"))) --[[@as integer]]
+        local delayEvent = { Delay = delay or 0 }
+        local charCount = #charIds
+        textEvents[charCount] = textEvents[charCount] or {}
+        add(textEvents[charCount], delayEvent)
+      else
+        local nextStyle = currentStyle()
+        local tagRecognized = true
+
+        -- These gsub calls are wrapped in extra parens because gsub returns multiple values, and we only want to pass the first into tonumber
+        if     tagName == "color" and tagVal != "" then
+          local paletteIndex = tonumber((tagVal:gsub('^["\'](.-)["\']$', "%1"))) --[[@as integer]]
+          nextStyle.Color = paletteIndex or -1
+        elseif tagName == "halftone" and tagVal != "" then
+          local paletteIndex = tonumber((tagVal:gsub('^["\'](.-)["\']$', "%1"))) --[[@as integer]]
+          nextStyle.Halftone = paletteIndex or -1
+        elseif tagName == "shadow" and tagVal != "" then
+          local paletteIndex = tonumber((tagVal:gsub('^["\'](.-)["\']$', "%1"))) --[[@as integer]]
+          nextStyle.Shadow = paletteIndex or -1
+        else
+          tagRecognized = false
+        end
+
+        if tagRecognized then
+          add(stack, nextStyle)
+        end
+      end
+    end
+
+    i = tagEndIndex + 1
+  end
+
+  return textRuns, textEvents, charIds
+end
+
+
+---Decomposes a composed character ID into its letter code and diacritic code
+---@param composedId integer
+---@return integer letterCode
+---@return boolean lowercase
+---@return integer diacriticCode
+---@return integer placementCode
+function TextRenderer.Decompose(composedId)
+  local letterCode = composedId & TextRenderer.LetterMask
+  local lowercase = (composedId & TextRenderer.LowercaseBit) != 0
+  local diacriticCode = (composedId >> TextRenderer.DiacriticBitsIndex) & TextRenderer.DiacriticMask
+  local placementCode = (composedId >> TextRenderer.PlacementBitsIndex) & TextRenderer.PlacementMask
+  return letterCode, lowercase, diacriticCode, placementCode
+end
+
+
 ---Sets the renderer's Text property to the given string. Use this rather than setting the property directly so that rich text parsing can occur.
 ---@param text string
 function TextRenderer:SetText(text)
   self.Text = text
-  self:PrepareTextRuns()
+  self:PrepareText()
 end
 
 
-function TextRenderer:PrepareTextRuns()
-  self.TextRuns, self.CharIds = self:Parse(self.Text)
+function TextRenderer:PrepareText()
+  self.TextRuns, self.TextEvents, self.CharIds = self.Parse(self.Text)
 end
 
 
 function TextRenderer:Init()
-  self:PrepareTextRuns()
+  self:PrepareText()
 end
 
 
@@ -176,9 +314,14 @@ function TextRenderer:Update()
   if self.TypewriterIndex >= #self.CharIds then return end
   self.TypewriterIndex += self.TypewriterAdvanceSpeed
 
-  local subIndex = math.floor(self.TypewriterIndex)
-  local charId = self.CharIds[subIndex]
+  local latestIndex = math.floor(self.TypewriterIndex)
+  local charId = self.CharIds[latestIndex]
   self.TypewriterTimer += TextRenderer.DelayMap[charId] or 0
+
+  local events = self.TextEvents[latestIndex] or {}
+  for _, event in ipairs(events) do
+    self.TypewriterTimer += event.Delay or 0
+  end
 
   if charId != 32 then
     Audio:PlaySfx(Audio.Sfx.Typewriter)
@@ -186,148 +329,77 @@ function TextRenderer:Update()
 end
 
 
----Parses a string into an array of TextRuns
----@param text string
----@return (TextRun | TextEvent)[]
----@return integer[]
-function TextRenderer:Parse(text)
-  ---@type integer[]
-  local charIds = {}
-  ---@type (TextRun | TextEvent)[]
-  local textRuns = {}
-  ---@type StyleState[]
-  local stack = {
-    { Color = -1, Halftone = -1, Shadow = -1 },
-  }
+function TextRenderer:Draw()
+  local x, y = self:GetWorldXY()
+  local visibleCount = math.floor(self.TypewriterIndex)
+  local charsRendered = 0
 
-  ---@return StyleState
-  local function currentStyle()
-    local top = stack[#stack]
-    return {
-      Color = top.Color,
-      Halftone = top.Halftone,
-      Shadow = top.Shadow,
-    }
-  end
-
-  local i = 1
-  local length = #text
-  while i <= length do
-    local tagStartIndex, tagEndIndex, rawTag = text:find("<(.-)>", i)
-    local textEndIndex = tagStartIndex and (tagStartIndex - 1) or length
-
-    if textEndIndex >= i then
-      local textFragment = text:sub(i, textEndIndex)
-      textFragment = textFragment:gsub("&([%w_]+);", TextRenderer.EntitySubstitutions)
-      local fragmentIds = {}
-
-      for _, codepoint in utf8.codes(textFragment) do
-        local charId = TextRenderer.UnicodeToCharId(codepoint)
-        add(charIds, charId)
-        add(fragmentIds, charId)
-      end
-      
-      add(textRuns, {
-        Text = textFragment,
-        CharIds = fragmentIds,
-        Style = currentStyle(),
-      })
-    end
-
-    if not tagStartIndex then
+  for _, textRun in ipairs(self.TextRuns) do
+    if self.Typewriter and charsRendered >= visibleCount then
       break
     end
 
-    -- If the tag starts with /, then it's a closing tag. All closing tags are identical and merely restore the previous style, nothing more, regardless of their name. </color> == </b> == </> etc.
-    if rawTag:sub(1, 1) == "/" then
-      -- Because we hit a closing tag, we want to pop the current style
-      if #stack > 1 then
-        table.remove(stack) -- Omitting the index is like pop()
-      else
-        printh(Ansi.Yellow .. "Warning: " .. self.Owner
-        .. "'s TextRenderer tried to pop an empty style stack. "
-        .. "Does its Text have too many closing tags?")
-      end
-    else
-      local tagName, tagVal = rawTag:match("^([%w_]+)=?(.*)$")
-      
-      if tagName == "delay" and tagVal != "" then
-        local delay = tonumber((tagVal:gsub('^["\'](.-)["\']$', "%1")))
-        add(textRuns, {
-          Delay = delay,
-        })
-      else
-        local nextStyle = currentStyle()
-        local tagRecognized = true
+    local style = textRun.Style
+    local colorIndex    = style.Color    == -1 and self.ColorIndex    or style.Color
+    local halftoneIndex = style.Halftone == -1 and self.HalftoneIndex or style.Halftone
+    local shadowIndex   = style.Shadow   == -1 and self.ShadowIndex   or style.Shadow
 
-        -- These gsub calls are wrapped in extra parens because gsub returns multiple values, and we only want to pass the first into tonumber
-        if     tagName == "color" and tagVal != "" then
-          local paletteIndex = tonumber((tagVal:gsub('^["\'](.-)["\']$', "%1"))) --[[@as integer]]
-          nextStyle.Color = paletteIndex or -1
-        elseif tagName == "halftone" and tagVal != "" then
-          local paletteIndex = tonumber((tagVal:gsub('^["\'](.-)["\']$', "%1"))) --[[@as integer]]
-          nextStyle.Halftone = paletteIndex or -1
-        elseif tagName == "shadow" and tagVal != "" then
-          local paletteIndex = tonumber((tagVal:gsub('^["\'](.-)["\']$', "%1"))) --[[@as integer]]
-          nextStyle.Shadow = paletteIndex or -1
+    Graphics:Pal(self.Font.ColorIndex,    colorIndex)
+    Graphics:Pal(self.Font.HalftoneIndex, halftoneIndex)
+    Graphics:Pal(self.Font.ShadowIndex,   shadowIndex)
+
+    for _, charId in ipairs(textRun.CharIds) do
+      if self.Typewriter and charsRendered >= visibleCount then
+        break
+      end
+
+      local width, leftMargin, rightMargin
+
+      if TextRenderer.IsComposedId(charId) then
+        local letterCode, lowercase, diacriticCode, placementCode = TextRenderer.Decompose(charId)
+
+        local aboveSmallI = letterCode == TextRenderer.LowercaseICharCode
+          and placementCode == TextRenderer.Placements.Above
+        local dotlessLetterCode = TextRenderer.DotlessLowercaseICharCode
+
+        local letterSprite = self.Font.Gfx[aboveSmallI and dotlessLetterCode or letterCode]
+        local diacriticSprite = self.Font.Gfx[diacriticCode + 1] or self.Font.Gfx[0]
+
+        letterSprite = letterSprite or self.Font.Gfx[0]
+
+        width = self.Font.CharWidths[letterCode] or 16
+        leftMargin = self.Font.LeftMargins[letterCode] or 0
+        rightMargin = self.Font.RightMargins[letterCode] or 0
+        
+        x += leftMargin
+
+        local offset = self.Font.DiacriticOverrides[charId]
+        if offset == nil then
+          offset = self.Font.DefaultDiacriticOffsets[placementCode][lowercase][diacriticCode]
+          offset = offset or vec(0, 0)
+        end
+
+        if placementCode == TextRenderer.Placements.Above then
+          Graphics:DrawSprite(diacriticSprite.bmp, x + offset.x, y - offset.y)
+          Graphics:DrawSprite(letterSprite.bmp, x, y)
         else
-          tagRecognized = false
+          Graphics:DrawSprite(letterSprite.bmp, x, y)
+          Graphics:DrawSprite(diacriticSprite.bmp, x + offset.x, y - offset.y)
         end
+      else
+        local sprite = self.Font.Gfx[charId] or self.Font.Gfx[0]
+        width = self.Font.CharWidths[charId] or 16
+        leftMargin = self.Font.LeftMargins[charId] or 0
+        rightMargin = self.Font.RightMargins[charId] or 0
 
-        if tagRecognized then
-          add(stack, nextStyle)
-        end
-      end
-    end
-
-    i = tagEndIndex + 1
-  end
-
-  return textRuns, charIds
-end
-
-
-function TextRenderer:Draw()
-  local x, y = self:GetWorldXY()
-
-  local charsRendered = 0
-  for _, textRun in ipairs(self.TextRuns) do
-    if textRun.CharIds then
-      ---@cast textRun TextRun
-      local style = textRun.Style
-      local colorIndex    = style.Color    == -1 and self.ColorIndex    or style.Color
-      local halftoneIndex = style.Halftone == -1 and self.HalftoneIndex or style.Halftone
-      local shadowIndex   = style.Shadow   == -1 and self.ShadowIndex   or style.Shadow
-
-      Graphics:Pal(self.Font.ColorIndex,    colorIndex)
-      Graphics:Pal(self.Font.HalftoneIndex, halftoneIndex)
-      Graphics:Pal(self.Font.ShadowIndex,   shadowIndex)
-
-      for _, charId in ipairs(textRun.CharIds) do
-        local width = self.Font.CharWidths[charId]
-        local leftMargin = self.Font.LeftMargins[charId] or 0
-        local rightMargin = self.Font.RightMargins[charId] or 0
-        local sprite = self.Font.Gfx[charId]
         x += leftMargin
 
         Graphics:DrawSprite(sprite.bmp, x, y)
-
-        x += width + rightMargin + self.CharSpacing
-        
-        charsRendered += 1
-        if charsRendered >= self.TypewriterIndex then
-          break
-        end
       end
 
-      if charsRendered >= self.TypewriterIndex then
-        break
-      end
-    else
-      if textRun.Delay then
-        self.TypewriterTimer += textRun.Delay
-        textRun.Delay = 0
-      end
+      x += width + rightMargin + self.CharSpacing
+      
+      charsRendered += 1
     end
   end
 
@@ -373,14 +445,14 @@ Overflow = {
 ---@field CharIds integer[]
 ---@field Style StyleState
 
----@alias TextEvent table<string, number>
+---@alias TextEvent table<string, any>
 
 
 ---Creates a CharId for a decomposed accented letter and adds it to the IdMap.
 --- - `precomposedLetter` must be a case-sensitive precomposed UTF-8 accented Roman letter
 --- - `nakedLetter` must be a case-sensitive ASCII Roman letter
 --- - `diacritic` must be an integer from TextRenderer.Diacritics
---- - `diacriticPlacement` must be an integer from TextRenderer.Placements
+--- - `diacriticPlacement` must be an integer from TextRenderer.Placements (currently just 0 or 1)
 ---@param precomposedLetter string
 ---@param nakedLetter string
 ---@param diacritic integer
@@ -392,87 +464,86 @@ local function AddComposedId(precomposedLetter, nakedLetter, diacritic, diacriti
     "Please provide exactly case-sensitive ASCII Roman letter")
   assert(0 <= diacritic and diacritic <= 14,
     "Unsupported diacritic code. Please select from TextRenderer.Diacritics")
-  assert(0 <= diacriticPlacement and diacriticPlacement <= 2,
+  assert(diacriticPlacement == 0 or diacriticPlacement == 1,
     "Unsupported diacritic placement. Please select from TextRenderer.Placements")
   local letterBits = nakedLetter:byte()
-  local composeBit = 1 << 8
-  local diacriticBits = diacritic << 9
-  local placementBits = diacriticPlacement << 13
-  local charId = letterBits | composeBit | diacriticBits | placementBits
+  local diacriticBits = diacritic << TextRenderer.DiacriticBitsIndex
+  local placementBits = diacriticPlacement << TextRenderer.PlacementBitsIndex
+  local charId = letterBits | TextRenderer.ComposeBit | diacriticBits | placementBits
   TextRenderer.IdMap[utf8.codepoint(precomposedLetter)] = charId
 end
 
-AddComposedId("Š", "S", TextRenderer.Diacritics.Caron, TextRenderer.Placements.Top)
-AddComposedId("Ž", "Z", TextRenderer.Diacritics.Caron, TextRenderer.Placements.Top)
-AddComposedId("š", "s", TextRenderer.Diacritics.Caron, TextRenderer.Placements.Top)
-AddComposedId("ž", "z", TextRenderer.Diacritics.Caron, TextRenderer.Placements.Top)
+AddComposedId("Š", "S", TextRenderer.Diacritics.Caron, TextRenderer.Placements.Above)
+AddComposedId("Ž", "Z", TextRenderer.Diacritics.Caron, TextRenderer.Placements.Above)
+AddComposedId("š", "s", TextRenderer.Diacritics.Caron, TextRenderer.Placements.Above)
+AddComposedId("ž", "z", TextRenderer.Diacritics.Caron, TextRenderer.Placements.Above)
 
-AddComposedId("Ÿ", "Y", TextRenderer.Diacritics.Diaeresis, TextRenderer.Placements.Top)
+AddComposedId("Ÿ", "Y", TextRenderer.Diacritics.Diaeresis, TextRenderer.Placements.Above)
 
-AddComposedId("À", "A", TextRenderer.Diacritics.Grave, TextRenderer.Placements.Top)
-AddComposedId("Á", "A", TextRenderer.Diacritics.Acute, TextRenderer.Placements.Top)
-AddComposedId("Â", "A", TextRenderer.Diacritics.Circumflex, TextRenderer.Placements.Top)
-AddComposedId("Ã", "A", TextRenderer.Diacritics.Tilde, TextRenderer.Placements.Top)
-AddComposedId("Ä", "A", TextRenderer.Diacritics.Diaeresis, TextRenderer.Placements.Top)
-AddComposedId("Å", "A", TextRenderer.Diacritics.Ring, TextRenderer.Placements.Top)
+AddComposedId("À", "A", TextRenderer.Diacritics.Grave, TextRenderer.Placements.Above)
+AddComposedId("Á", "A", TextRenderer.Diacritics.Acute, TextRenderer.Placements.Above)
+AddComposedId("Â", "A", TextRenderer.Diacritics.Circumflex, TextRenderer.Placements.Above)
+AddComposedId("Ã", "A", TextRenderer.Diacritics.Tilde, TextRenderer.Placements.Above)
+AddComposedId("Ä", "A", TextRenderer.Diacritics.Diaeresis, TextRenderer.Placements.Above)
+AddComposedId("Å", "A", TextRenderer.Diacritics.Ring, TextRenderer.Placements.Above)
 
-AddComposedId("Ç", "C", TextRenderer.Diacritics.Cedilla, TextRenderer.Placements.Bottom)
+AddComposedId("Ç", "C", TextRenderer.Diacritics.Cedilla, TextRenderer.Placements.Below)
 
-AddComposedId("È", "E", TextRenderer.Diacritics.Grave, TextRenderer.Placements.Top)
-AddComposedId("É", "E", TextRenderer.Diacritics.Acute, TextRenderer.Placements.Top)
-AddComposedId("Ê", "E", TextRenderer.Diacritics.Circumflex, TextRenderer.Placements.Top)
-AddComposedId("Ë", "E", TextRenderer.Diacritics.Diaeresis, TextRenderer.Placements.Top)
+AddComposedId("È", "E", TextRenderer.Diacritics.Grave, TextRenderer.Placements.Above)
+AddComposedId("É", "E", TextRenderer.Diacritics.Acute, TextRenderer.Placements.Above)
+AddComposedId("Ê", "E", TextRenderer.Diacritics.Circumflex, TextRenderer.Placements.Above)
+AddComposedId("Ë", "E", TextRenderer.Diacritics.Diaeresis, TextRenderer.Placements.Above)
 
-AddComposedId("Ì", "I", TextRenderer.Diacritics.Grave, TextRenderer.Placements.Top)
-AddComposedId("Í", "I", TextRenderer.Diacritics.Acute, TextRenderer.Placements.Top)
-AddComposedId("Î", "I", TextRenderer.Diacritics.Circumflex, TextRenderer.Placements.Top)
-AddComposedId("Ï", "I", TextRenderer.Diacritics.Diaeresis, TextRenderer.Placements.Top)
+AddComposedId("Ì", "I", TextRenderer.Diacritics.Grave, TextRenderer.Placements.Above)
+AddComposedId("Í", "I", TextRenderer.Diacritics.Acute, TextRenderer.Placements.Above)
+AddComposedId("Î", "I", TextRenderer.Diacritics.Circumflex, TextRenderer.Placements.Above)
+AddComposedId("Ï", "I", TextRenderer.Diacritics.Diaeresis, TextRenderer.Placements.Above)
 
-AddComposedId("Ñ", "N", TextRenderer.Diacritics.Tilde, TextRenderer.Placements.Top)
+AddComposedId("Ñ", "N", TextRenderer.Diacritics.Tilde, TextRenderer.Placements.Above)
 
-AddComposedId("Ò", "O", TextRenderer.Diacritics.Grave, TextRenderer.Placements.Top)
-AddComposedId("Ó", "O", TextRenderer.Diacritics.Acute, TextRenderer.Placements.Top)
-AddComposedId("Ô", "O", TextRenderer.Diacritics.Circumflex, TextRenderer.Placements.Top)
-AddComposedId("Õ", "O", TextRenderer.Diacritics.Tilde, TextRenderer.Placements.Top)
-AddComposedId("Ö", "O", TextRenderer.Diacritics.Diaeresis, TextRenderer.Placements.Top)
+AddComposedId("Ò", "O", TextRenderer.Diacritics.Grave, TextRenderer.Placements.Above)
+AddComposedId("Ó", "O", TextRenderer.Diacritics.Acute, TextRenderer.Placements.Above)
+AddComposedId("Ô", "O", TextRenderer.Diacritics.Circumflex, TextRenderer.Placements.Above)
+AddComposedId("Õ", "O", TextRenderer.Diacritics.Tilde, TextRenderer.Placements.Above)
+AddComposedId("Ö", "O", TextRenderer.Diacritics.Diaeresis, TextRenderer.Placements.Above)
 
-AddComposedId("Ù", "U", TextRenderer.Diacritics.Grave, TextRenderer.Placements.Top)
-AddComposedId("Ú", "U", TextRenderer.Diacritics.Acute, TextRenderer.Placements.Top)
-AddComposedId("Û", "U", TextRenderer.Diacritics.Circumflex, TextRenderer.Placements.Top)
-AddComposedId("Ü", "U", TextRenderer.Diacritics.Diaeresis, TextRenderer.Placements.Top)
+AddComposedId("Ù", "U", TextRenderer.Diacritics.Grave, TextRenderer.Placements.Above)
+AddComposedId("Ú", "U", TextRenderer.Diacritics.Acute, TextRenderer.Placements.Above)
+AddComposedId("Û", "U", TextRenderer.Diacritics.Circumflex, TextRenderer.Placements.Above)
+AddComposedId("Ü", "U", TextRenderer.Diacritics.Diaeresis, TextRenderer.Placements.Above)
 
-AddComposedId("Ý", "Y", TextRenderer.Diacritics.Acute, TextRenderer.Placements.Top)
+AddComposedId("Ý", "Y", TextRenderer.Diacritics.Acute, TextRenderer.Placements.Above)
 
-AddComposedId("à", "a", TextRenderer.Diacritics.Grave, TextRenderer.Placements.Top)
-AddComposedId("á", "a", TextRenderer.Diacritics.Acute, TextRenderer.Placements.Top)
-AddComposedId("â", "a", TextRenderer.Diacritics.Circumflex, TextRenderer.Placements.Top)
-AddComposedId("ã", "a", TextRenderer.Diacritics.Tilde, TextRenderer.Placements.Top)
-AddComposedId("ä", "a", TextRenderer.Diacritics.Diaeresis, TextRenderer.Placements.Top)
-AddComposedId("å", "a", TextRenderer.Diacritics.Ring, TextRenderer.Placements.Top)
+AddComposedId("à", "a", TextRenderer.Diacritics.Grave, TextRenderer.Placements.Above)
+AddComposedId("á", "a", TextRenderer.Diacritics.Acute, TextRenderer.Placements.Above)
+AddComposedId("â", "a", TextRenderer.Diacritics.Circumflex, TextRenderer.Placements.Above)
+AddComposedId("ã", "a", TextRenderer.Diacritics.Tilde, TextRenderer.Placements.Above)
+AddComposedId("ä", "a", TextRenderer.Diacritics.Diaeresis, TextRenderer.Placements.Above)
+AddComposedId("å", "a", TextRenderer.Diacritics.Ring, TextRenderer.Placements.Above)
 
-AddComposedId("ç", "c", TextRenderer.Diacritics.Cedilla, TextRenderer.Placements.Bottom)
+AddComposedId("ç", "c", TextRenderer.Diacritics.Cedilla, TextRenderer.Placements.Below)
 
-AddComposedId("è", "e", TextRenderer.Diacritics.Grave, TextRenderer.Placements.Top)
-AddComposedId("é", "e", TextRenderer.Diacritics.Acute, TextRenderer.Placements.Top)
-AddComposedId("ê", "e", TextRenderer.Diacritics.Circumflex, TextRenderer.Placements.Top)
-AddComposedId("ë", "e", TextRenderer.Diacritics.Diaeresis, TextRenderer.Placements.Top)
+AddComposedId("è", "e", TextRenderer.Diacritics.Grave, TextRenderer.Placements.Above)
+AddComposedId("é", "e", TextRenderer.Diacritics.Acute, TextRenderer.Placements.Above)
+AddComposedId("ê", "e", TextRenderer.Diacritics.Circumflex, TextRenderer.Placements.Above)
+AddComposedId("ë", "e", TextRenderer.Diacritics.Diaeresis, TextRenderer.Placements.Above)
 
-AddComposedId("ì", "i", TextRenderer.Diacritics.Grave, TextRenderer.Placements.Top)
-AddComposedId("í", "i", TextRenderer.Diacritics.Acute, TextRenderer.Placements.Top)
-AddComposedId("î", "i", TextRenderer.Diacritics.Circumflex, TextRenderer.Placements.Top)
-AddComposedId("ï", "i", TextRenderer.Diacritics.Diaeresis, TextRenderer.Placements.Top)
+AddComposedId("ì", "i", TextRenderer.Diacritics.Grave, TextRenderer.Placements.Above)
+AddComposedId("í", "i", TextRenderer.Diacritics.Acute, TextRenderer.Placements.Above)
+AddComposedId("î", "i", TextRenderer.Diacritics.Circumflex, TextRenderer.Placements.Above)
+AddComposedId("ï", "i", TextRenderer.Diacritics.Diaeresis, TextRenderer.Placements.Above)
 
-AddComposedId("ñ", "n", TextRenderer.Diacritics.Tilde, TextRenderer.Placements.Top)
+AddComposedId("ñ", "n", TextRenderer.Diacritics.Tilde, TextRenderer.Placements.Above)
 
-AddComposedId("ò", "o", TextRenderer.Diacritics.Grave, TextRenderer.Placements.Top)
-AddComposedId("ó", "o", TextRenderer.Diacritics.Acute, TextRenderer.Placements.Top)
-AddComposedId("ô", "o", TextRenderer.Diacritics.Circumflex, TextRenderer.Placements.Top)
-AddComposedId("õ", "o", TextRenderer.Diacritics.Tilde, TextRenderer.Placements.Top)
-AddComposedId("ö", "o", TextRenderer.Diacritics.Diaeresis, TextRenderer.Placements.Top)
+AddComposedId("ò", "o", TextRenderer.Diacritics.Grave, TextRenderer.Placements.Above)
+AddComposedId("ó", "o", TextRenderer.Diacritics.Acute, TextRenderer.Placements.Above)
+AddComposedId("ô", "o", TextRenderer.Diacritics.Circumflex, TextRenderer.Placements.Above)
+AddComposedId("õ", "o", TextRenderer.Diacritics.Tilde, TextRenderer.Placements.Above)
+AddComposedId("ö", "o", TextRenderer.Diacritics.Diaeresis, TextRenderer.Placements.Above)
 
-AddComposedId("ù", "u", TextRenderer.Diacritics.Grave, TextRenderer.Placements.Top)
-AddComposedId("ú", "u", TextRenderer.Diacritics.Acute, TextRenderer.Placements.Top)
-AddComposedId("û", "u", TextRenderer.Diacritics.Circumflex, TextRenderer.Placements.Top)
-AddComposedId("ü", "u", TextRenderer.Diacritics.Diaeresis, TextRenderer.Placements.Top)
+AddComposedId("ù", "u", TextRenderer.Diacritics.Grave, TextRenderer.Placements.Above)
+AddComposedId("ú", "u", TextRenderer.Diacritics.Acute, TextRenderer.Placements.Above)
+AddComposedId("û", "u", TextRenderer.Diacritics.Circumflex, TextRenderer.Placements.Above)
+AddComposedId("ü", "u", TextRenderer.Diacritics.Diaeresis, TextRenderer.Placements.Above)
 
-AddComposedId("ÿ", "y", TextRenderer.Diacritics.Diaeresis, TextRenderer.Placements.Top)
+AddComposedId("ÿ", "y", TextRenderer.Diacritics.Diaeresis, TextRenderer.Placements.Above)
