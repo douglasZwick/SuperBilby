@@ -12,7 +12,7 @@ function Graphical.New(owner)
 
   -- **DO NOT SET DIRECTLY.** Call SetPriority instead, so that this graphical can set the graphics system's Dirty flag in response.
   inst.Priority = 0
-  inst.Offset = vec(0, 0)
+  inst.Offset = vec(-Const.TILE_HALF, Const.TILE_HALF)
 
   return inst
 end

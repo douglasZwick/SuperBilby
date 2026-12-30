@@ -24,14 +24,15 @@ end
 function Space:Init()
   self:CreateObjectsFromMap()
 
-  local startPos = GetWorldStartPos("PlatformerHero")
+  local startPos = GetWorldStartPos("TopDownHero")
 
-  local textTest = self:Create("TextTest", startPos.x - 200, startPos.y)
+  local textTest = self:Create("TextTest", startPos.x - 200, startPos.y - 8)
   local textRenderer = textTest:Add(TextRenderer.New(textTest))
   textRenderer.Typewriter = false
   textRenderer.CharSpacing = 0
-  textRenderer.Text = "<color=12>Hw&aelig;t!</> We <color=8>Gar-Dena</> in gear-dagum, "
-    .. "<color=10>&thorn;eod-cyninga &thorn;rym gefrunon</>, hu &eth;a &aelig;&thorn;elingas ellen fremedon."
+  textRenderer.Text = ""
+  textRenderer.Text = "<color=12>Hwæt!</> We <color=8>Gar-Dena</> in gear-dagum, "
+    .. "<color=10>þeod-cyninga þrym gefrunon</>, hu ða æþelingas ellen fremedon."
   -- textRenderer.Text = "Pack my <color=10>box</> with five dozen liquor jugs, please. "
   --   .. "We have a long journey ahead of us, and we're gonna need all the booze we can get. "
   --   .. "I'll drive."

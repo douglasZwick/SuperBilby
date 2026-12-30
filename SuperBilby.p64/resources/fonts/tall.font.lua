@@ -24,7 +24,7 @@ Resources.Fonts.Tall = {
 }
 
 local function CharWidth(char, width)
-  Resources.Fonts.Tall.CharWidths[utf8.codepoint(char)] = width
+  Resources.Fonts.Tall.CharWidths[TextRenderer.UnicodeToCharId(utf8.codepoint(char))] = width
 end
 
 CharWidth(" ", 3)
@@ -144,6 +144,9 @@ CharWidth("æ", 8)  -- lowercase ae ligature
 CharWidth("ð", 5)  -- lowercase eth
 CharWidth("þ", 5)  -- lowercase thorn
 
+CharWidth("Œ", 8)  -- capital oe ligature
+CharWidth("œ", 8)  -- lowercase oe ligature
+
 local function LeftMargin(char, margin)
   Resources.Fonts.Tall.LeftMargins[utf8.codepoint(char)] = margin
 end
@@ -193,30 +196,36 @@ DefaultDiacriticOffset(TR.Placements.Above, false, TR.Diacritics.Circumflex, 1, 
 DefaultDiacriticOffset(TR.Placements.Above, false, TR.Diacritics.Tilde, 0, 0)
 DefaultDiacriticOffset(TR.Placements.Above, false, TR.Diacritics.Diaeresis, 1, 1)
 DefaultDiacriticOffset(TR.Placements.Above, false, TR.Diacritics.Ring, 1, 0)
-DefaultDiacriticOffset(TR.Placements.Above, false, TR.Diacritics.Macron, 1, 0)
+DefaultDiacriticOffset(TR.Placements.Above, false, TR.Diacritics.Macron, 1, 1)
 DefaultDiacriticOffset(TR.Placements.Above, false, TR.Diacritics.Breve, 0, 0)
 DefaultDiacriticOffset(TR.Placements.Above, false, TR.Diacritics.Dot, 2, 1)
 DefaultDiacriticOffset(TR.Placements.Above, false, TR.Diacritics.Caron, 1, 0)
 DefaultDiacriticOffset(TR.Placements.Above, false, TR.Diacritics.DoubleAcute, 0, 0)
 DefaultDiacriticOffset(TR.Placements.Above, false, TR.Diacritics.Hook, 2, 0)
 DefaultDiacriticOffset(TR.Placements.Above, false, TR.Diacritics.DoubleGrave, 0, 0)
+DefaultDiacriticOffset(TR.Placements.Above, false, TR.Diacritics.DiagonalStroke, -1, 6)
 
 DefaultDiacriticOffset(TR.Placements.Above, true, TR.Diacritics.Grave, 0, 2)
 DefaultDiacriticOffset(TR.Placements.Above, true, TR.Diacritics.Acute, 1, 2)
-DefaultDiacriticOffset(TR.Placements.Above, true, TR.Diacritics.Circumflex, 0, 2)
+DefaultDiacriticOffset(TR.Placements.Above, true, TR.Diacritics.Circumflex, 1, 2)
 DefaultDiacriticOffset(TR.Placements.Above, true, TR.Diacritics.Tilde, 0, 2)
-DefaultDiacriticOffset(TR.Placements.Above, true, TR.Diacritics.Diaeresis, 0, 3)
-DefaultDiacriticOffset(TR.Placements.Above, true, TR.Diacritics.Ring, 0, 2)
-DefaultDiacriticOffset(TR.Placements.Above, true, TR.Diacritics.Macron, 0, 2)
+DefaultDiacriticOffset(TR.Placements.Above, true, TR.Diacritics.Diaeresis, 1, 3)
+DefaultDiacriticOffset(TR.Placements.Above, true, TR.Diacritics.Ring, 1, 2)
+DefaultDiacriticOffset(TR.Placements.Above, true, TR.Diacritics.Macron, 1, 3)
 DefaultDiacriticOffset(TR.Placements.Above, true, TR.Diacritics.Breve, 0, 2)
 DefaultDiacriticOffset(TR.Placements.Above, true, TR.Diacritics.Dot, 2, 3)
-DefaultDiacriticOffset(TR.Placements.Above, true, TR.Diacritics.Caron, 0, 2)
+DefaultDiacriticOffset(TR.Placements.Above, true, TR.Diacritics.Caron, 1, 2)
 DefaultDiacriticOffset(TR.Placements.Above, true, TR.Diacritics.DoubleAcute, 0, 2)
 DefaultDiacriticOffset(TR.Placements.Above, true, TR.Diacritics.Hook, 1, 2)
 DefaultDiacriticOffset(TR.Placements.Above, true, TR.Diacritics.DoubleGrave, 0, 2)
+DefaultDiacriticOffset(TR.Placements.Above, true, TR.Diacritics.DiagonalStroke, -1, 6)
 
-DefaultDiacriticOffset(TR.Placements.Below, nil, TR.Diacritics.Ogonek, 4, 0)
-DefaultDiacriticOffset(TR.Placements.Below, nil, TR.Diacritics.Cedilla, 1, 0)
+DefaultDiacriticOffset(TR.Placements.Below, false, TR.Diacritics.Ogonek, 4, 0)
+DefaultDiacriticOffset(TR.Placements.Below, true, TR.Diacritics.Ogonek, 3, 0)
+DefaultDiacriticOffset(TR.Placements.Below, false, TR.Diacritics.Cedilla, 1, 0)
+DefaultDiacriticOffset(TR.Placements.Below, true, TR.Diacritics.Cedilla, 1, 0)
+DefaultDiacriticOffset(TR.Placements.Below, false, TR.Diacritics.Dot, 2, 13)
+DefaultDiacriticOffset(TR.Placements.Below, true, TR.Diacritics.Dot, 1, 13)
 
 ---Sets override x, y offset values for the given precomposed accented letter
 ---@param char string
@@ -231,8 +240,15 @@ DiacriticOffsetOverride("Ì", 0, 0)
 DiacriticOffsetOverride("Í", 0, 0)
 DiacriticOffsetOverride("Î", 0, 0)
 DiacriticOffsetOverride("Ï", 0, 1)
+DiacriticOffsetOverride("Ī", 0, 1)
+DiacriticOffsetOverride("Ĭ", -1, 0)
 
 DiacriticOffsetOverride("ì", -2, 2)
 DiacriticOffsetOverride("í", 0, 2)
 DiacriticOffsetOverride("î", -1, 2)
 DiacriticOffsetOverride("ï", -1, 3)
+DiacriticOffsetOverride("ī", -1, 3)
+DiacriticOffsetOverride("ĭ", -2, 2)
+
+DiacriticOffsetOverride("Ų", 3, 0)
+DiacriticOffsetOverride("ę", 2, 0)
