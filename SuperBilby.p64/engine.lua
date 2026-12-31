@@ -76,8 +76,6 @@ end
 
 
 function Engine.Draw()
-  Cam:PreDraw()
-
   if not Engine.Paused or Engine.ShouldStep then
     -- Maybe delete this...?
     Space:PostUpdate()

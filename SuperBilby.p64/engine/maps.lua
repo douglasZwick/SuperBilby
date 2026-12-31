@@ -195,6 +195,10 @@ function Maps.Load(mapData)
 	Maps.Current.Width = Const.TILE_SIZE * Maps.Current.Cols
 	Maps.Current.Height = Const.TILE_SIZE * Maps.Current.Rows
 	Maps.Current.MainLayerIndex = mainLayerIndex
+
+	-- TODO:
+	--   Maybe make a MapLoaded event, if I ever get events
+	Graphics:OnMapLoaded(Maps.Current)
 	
 	if not Maps.PrintOnLoad then return end
 	

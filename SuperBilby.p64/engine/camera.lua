@@ -9,9 +9,8 @@ Cam = {
 
 
 ---Initializes the camera. Necessary in order to get its Size and Half values set up.
----
+
 ---Preconditions:
----
 --- - window() has been called
 ---@param x number?
 ---@param y number?

@@ -26,13 +26,86 @@ function Space:Init()
 
   local startPos = GetWorldStartPos("TopDownHero")
 
-  local textTest = self:Create("TextTest", startPos.x - 200, startPos.y - 8)
-  local textRenderer = textTest:Add(TextRenderer.New(textTest))
-  textRenderer.Typewriter = false
-  textRenderer.CharSpacing = 0
-  textRenderer.Text = ""
-  textRenderer.Text = "<color=12>Hwæt!</> We <color=8>Gar-Dena</> in gear-dagum, "
-    .. "<color=10>þeod-cyninga þrym gefrunon</>, hu ða æþelingas ellen fremedon."
+  local textTest = self:Create("TextTest", 16, Maps.Current.Height - 16)
+  local index = 0
+  local function addText(text)
+    local renderer = textTest:Add(TextRenderer.New(textTest))
+    renderer.Offset.y = -index * renderer.Font.BlockHeight
+    renderer:SetPriority(100)
+    renderer.Text = text
+    renderer.Typewriter = false
+    index += 1
+  end
+
+  addText("à côté de la forêt, près du château | À CÔTÉ DE LA FORÊT, PRÈS DU CHÂTEAU")
+  addText("le père, la mère, le bébé et le café | LE PÈRE, LA MÈRE, LE BÉBÉ ET LE CAFÉ")
+  addText("noël, canoë, maïs, naïf, île, boîte | NOËL, CANOË, MAÏS, NAÏF, ÎLE, BOÎTE")
+  addText("un fruit mûr, un goût sûr | UN FRUIT MÛR, UN GOÛT SÛR")
+  addText("aÿ et l'haÿ-les-roses | AŸ ET L'HAŸ-LES-ROSES")
+  addText("à tarde, a minha irmã come pão | À TARDE, A MINHA IRMÃ COME PÃO")
+  addText("o avô pôs açúcar no chá | O AVÔ PÔS AÇÚCAR NO CHÁ")
+  addText("uma lâmpada de âmbar | UMA LÂMPADA DE ÂMBAR")
+  addText("limões, melões, água e coração | LIMÕES, MELÕES, ÁGUA E CORAÇÃO")
+  addText("sì, è proprio così | SÌ, È PROPRIO COSÌ")
+  addText("però ci andrò più tardi | PERÒ CI ANDRÒ PIÙ TARDI")
+  addText("vieni giù da lì | VIENI GIÙ DA LÌ")
+  addText("el niño canta mañana | EL NIÑO CANTA MAÑANA")
+  addText("tú escuchas música en mi país | TÚ ESCUCHAS MÚSICA EN MI PAÍS")
+  addText("der bär frisst käse | DER BÄR FRISST KÄSE")
+  addText("ich möchte schöne musik hören | ICH MÖCHTE SCHÖNE MUSIK HÖREN")
+  addText("die tür führt über die brücke | DIE TÜR FÜHRT ÜBER DIE BRÜCKE")
+  addText("två små blå båtar på en å | TVÅ SMÅ BLÅ BÅTAR PÅ EN Å")
+  addText("tę łąkę i ten dąb | TĘ ŁĄKĘ I TEN DĄB")
+  addText("mały król, wielki stół | MAŁY KRÓL, WIELKI STÓŁ")
+  addText("o fată caută o casă | O FATĂ CAUTĂ O CASĂ")
+  addText("o mână caldă | O MÂNĂ CALDĂ")
+  addText("māja, dārzs, mēness, sēne | MĀJA, DĀRZS, MĒNESS, SĒNE")
+  addText("rīts, brīdis, jūra, pūce | RĪTS, BRĪDIS, JŪRA, PŪCE")
+  addText("namų ir sodų | NAMŲ IR SODŲ")
+  addText("ċikku u ġanni | ĊIKKU U ĠANNI")
+  addText("iċ-ċavetta u l-ġnien | IĊ-ĊAVETTA U L-ĠNIEN")
+  addText("az erdőben nő a fű | AZ ERDŐBEN NŐ A FŰ")
+  addText("a tűz mellett ül ő | A TŰZ MELLETT ÜL Ő")
+  addText("šest žlutých švestek | ŠEST ŽLUTÝCH ŠVESTEK")
+  addText("žlutý šátek a šedý župan | ŽLUTÝ ŠÁTEK A ŠEDÝ ŽUPAN")
+  addText("nýtt ár, nýtt líf | NÝTT ÁR, NÝTT LÍF")
+  addText("ankaŭ mi volas manĝi aŭ dormi | ANKAŬ MI VOLAS MANĜI AŬ DORMI")
+  addText("tōkyō, ōsaka, kyōto, kōbe | TŌKYŌ, ŌSAKA, KYŌTO, KŌBE")
+  addText("bĕnĕ lĕgĭt | BĔNĔ LĔGĬT")
+  addText("nŏvă rŏsă, pĭlă, mĭnŏr | NŎVĂ RŎSĂ, PĬLĂ, MĬNŎR")
+  addText("aḅa eḅe iḅi oḅo uḅu | AḄA EḄE IḄI OḄO UḄU")
+  addText("À l'aube d'une belle journée d'été, Éléonore quitta le château où elle avait passé toute son enfance.")
+  addText("Elle était vêtue d'un manteau léger et portait à l'épaule une vieille boîte en bois que sa grand-mère lui avait offerte à Noël.")
+  addText("À l'intérieur de cette boîte se trouvaient une clé rouillée, quelques pièces d'or et une lettre écrite à la main.")
+  addText("Depuis plusieurs années, Éléonore rêvait de découvrir l'île mystérieuse dont son père lui avait si souvent parlé.")
+  addText("D'après lui, cette île était située au-delà des montagnes, près d'une côte rocheuse où les pêcheurs n'osaient guère s'aventurer.")
+  addText("On racontait qu'une forêt enchantée recouvrait presque entièrement ses terres et qu'un ancien royaume y avait été oublié.")
+  addText("Éléonore n'était pas assez naïve pour croire à toutes ces légendes, mais sa curiosité était plus forte que sa crainte du danger.")
+  addText("Elle descendit donc jusqu'au village, où elle acheta du pain frais, du fromage, des pommes mûres et quelques grains de maïs.")
+  addText("Le boulanger, un vieil homme à la barbe grise, lui souhaita bonne chance et lui conseilla d'éviter les chemins trop étroits.")
+  addText("Bientôt, elle atteignit la rivière qui séparait le village de la forêt et aperçut un canoë attaché à un grand chêne.")
+  addText("Grâce à ce canoë, elle put traverser sans difficulté, malgré le courant qui devenait de plus en plus rapide.")
+  addText("De l'autre côté, l'air était frais et parfumé, et le chant des oiseaux résonnait jusque dans les vallées les plus éloignées.")
+  addText("Elle suivit un sentier couvert de feuilles sèches, s'arrêtant de temps à autre pour admirer les fleurs et écouter les bruits de la forêt.")
+  addText("Après plusieurs heures de marche, elle découvrit une petite cabane bâtie au pied d'une falaise, à moitié cachée derrière les arbres.")
+  addText("Une femme âgée l'accueillit avec un sourire et lui offrit une tasse de thé brûlant, accompagnée d'un gâteau aux noix.")
+  addText("Éléonore lui expliqua le but de son voyage, puis lui montra la lettre qu'elle avait emportée dans sa boîte.")
+  addText("À peine eut-elle aperçu l'écriture que la vieille femme se leva et alla chercher une carte dans un tiroir poussiéreux.")
+  addText("Cette carte représentait la région telle qu'elle était autrefois, avec ses rivières, ses forêts, ses villages et ses anciennes forteresses.")
+  addText("Au milieu de l'océan figurait une île entourée de récifs, sur laquelle était dessiné un étrange symbole en forme d'étoile.")
+  addText("Éléonore reconnut immédiatement ce symbole, car il était également gravé sur la clé que sa grand-mère lui avait donnée.")
+  addText("La femme lui révéla alors que cette clé ouvrait une porte située au cœur d'un temple oublié depuis des siècles.")
+  addText("Derrière cette porte, disait-elle, se cachait un trésor dont la véritable valeur dépassait celle de l'or et des pierres précieuses.")
+  addText("Personne ne savait exactement ce qu'il contenait, mais chacun s'accordait à dire qu'il pouvait changer le destin de celui qui le découvrirait.")
+  addText("Éléonore remercia chaleureusement son hôtesse, rangea soigneusement la carte et reprit sa route avant la tombée de la nuit.")
+  addText("Elle ignorait encore quelles épreuves l'attendaient, mais elle était sûre d'une chose : son aventure ne faisait que commencer.")
+  -- local textTest = self:Create("TextTest", startPos.x - 200, startPos.y - 8)
+  -- local textRenderer = textTest:Add(TextRenderer.New(textTest))
+  -- textRenderer.Typewriter = true
+  -- textRenderer.CharSpacing = 0
+  -- textRenderer.Text = ""
+  -- textRenderer.Text = "<color=12>Hwæt!</> We <color=8>Gar-Dena</> in gear-dagum, "
+  --   .. "<color=10>þeod-cyninga þrym gefrunon</>, hu ða æþelingas ellen fremedon."
   -- textRenderer.Text = "Pack my <color=10>box</> with five dozen liquor jugs, please. "
   --   .. "We have a long journey ahead of us, and we're gonna need all the booze we can get. "
   --   .. "I'll drive."
@@ -40,12 +113,12 @@ function Space:Init()
   -- for i = 128, 255 do
   --   textRenderer.Text ..= utf8.char(i)
   -- end
+
+  Cam:SetBounded(startPos)
   
   for _, cog in ipairs(self.List) do
     cog:Init()
   end
-
-  Cam:SetBounded(startPos)
 
   self.Initialized = true
 end

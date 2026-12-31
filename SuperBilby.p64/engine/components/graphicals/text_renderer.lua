@@ -198,7 +198,7 @@ function TextRenderer.Parse(text)
       if #stack > 1 then
         table.remove(stack) -- Omitting the index is like pop()
       else
-        printh(Ansi.Yellow .. "Warning: '" .. text
+        Debug.Log(Ansi.Yellow .. "Warning: '" .. text
         .. "' tried to pop an empty style stack. Does it have too many closing tags?")
       end
     else
@@ -272,53 +272,59 @@ end
 
 function TextRenderer:Init()
   self:PrepareText()
+  self:GenerateBuffer()
 end
 
 
----Commented out because it calls the function below it that I also commented out, and I won't need this one until I can use that one anyway.
---[=[
 ---Creates a new offscreen buffer for the renderer to use, if needed (i.e., if the text to render is larger than the existing buffer)
+---@return Userdata buffer
 function TextRenderer:GenerateBuffer()
   local w, h = self:MeasureText()
-  if self.Buffer and w <= self.Buffer:width() and h <= self.Buffer:height() then return end
+  if w == 0 or h == 0 or self.Buffer and w <= self.Buffer:width() and h <= self.Buffer:height() then
+    return self.Buffer
+  end
 
   self.Buffer = userdata("u8", w, h)
+  return self.Buffer
 end
-]=]
 
----Commented out until I have time to figure out what to do with it. The problem is that I want a method that can measure any old text, and that should naturally take a string as a parameter. But then I want a method that will measure the *current* text, and that measurement should be done on the CharIds array, not on text at all. So now suddenly I want to write this function to work with two different underlying representations, and I need to work out how to reconcile that.
---[=[
----Finds the width and height required to fit the renderer's current Text, or if one is provided, a string, using the renderer's current font and other settings.
----@param text? string
+
+---Finds the width and height required to fit the renderer's current Text, or if one is provided, a string or char ID array, using the renderer's current font and other settings.
+---@param text? string | integer[]
 ---@return integer
 ---@return integer
 function TextRenderer:MeasureText(text)
   text = text or self.CharIds
+  local charIds
+
+  if type(text) == "string" then
+    charIds = select(3, TextRenderer.Parse(text))
+  else
+    charIds = text
+  end
 
   -- For now, height is always just the current font's block height
   -- TODO:
   --   Provide each character's bounding rectangle within the block and use that info here
   
-  local length = #text
-  local w = (length - 1) * self.CharSpacing
+  local length = #charIds
+  local w = length > 0 and (length - 1) * self.CharSpacing or 0
   local h = self.Font.BlockHeight
-  for i = 1, length do
-    local char = text:sub(i, i)
-    w += self.Font.CharWidths[char]
-      + (self.Font.LeftMargins[char] or 0)
-      + (self.Font.RightMargins[char] or 0)
+  for _, charId in ipairs(charIds) do
+    w += (self.Font.CharWidths[charId] or self.Font.BlockWidth) 
+      + (self.Font.LeftMargins[charId] or 0)
+      + (self.Font.RightMargins[charId] or 0)
   end
 
   if length > 0 then
-    local firstChar = text:sub(1, 1)
-    local lastChar = text:sub(length, length)
-    w -= (self.Font.LeftMargins[firstChar] or 0)
-      + (self.Font.RightMargins[lastChar] or 0)
+    local firstCharId = charIds[1]
+    local lastCharId = charIds[length]
+    w -= (self.Font.LeftMargins[firstCharId] or 0)
+      + (self.Font.RightMargins[lastCharId] or 0)
   end
 
   return w, h
 end
-]=]
 
 
 function TextRenderer:Update()
@@ -331,6 +337,7 @@ function TextRenderer:Update()
 
   if self.TypewriterIndex >= #self.CharIds then return end
   self.TypewriterIndex += self.TypewriterAdvanceSpeed
+  self.Dirty = true
 
   local latestIndex = math.floor(self.TypewriterIndex)
   local charId = self.CharIds[latestIndex]
@@ -348,80 +355,92 @@ end
 
 
 function TextRenderer:Draw()
-  local x, y = self:GetWorldXY()
-  local visibleCount = math.floor(self.TypewriterIndex)
-  local charsRendered = 0
+  local x, y
 
-  for _, textRun in ipairs(self.TextRuns) do
-    if self.Typewriter and charsRendered >= visibleCount then
-      break
-    end
+  if self.Dirty then
+    x, y = 0, self.Font.BlockHeight
+    Graphics:PushDrawContext(self:GenerateBuffer())
+    Graphics:Cls(0)
 
-    local style = textRun.Style
-    local colorIndex    = style.Color    == -1 and self.ColorIndex    or style.Color
-    local halftoneIndex = style.Halftone == -1 and self.HalftoneIndex or style.Halftone
-    local shadowIndex   = style.Shadow   == -1 and self.ShadowIndex   or style.Shadow
+    local visibleCount = math.floor(self.TypewriterIndex)
+    local charsRendered = 0
 
-    Graphics:Pal(self.Font.ColorIndex,    colorIndex)
-    Graphics:Pal(self.Font.HalftoneIndex, halftoneIndex)
-    Graphics:Pal(self.Font.ShadowIndex,   shadowIndex)
-
-    for _, charId in ipairs(textRun.CharIds) do
+    for _, textRun in ipairs(self.TextRuns) do
       if self.Typewriter and charsRendered >= visibleCount then
         break
       end
 
-      local width, leftMargin, rightMargin
+      local style = textRun.Style
+      local colorIndex    = style.Color    == -1 and self.ColorIndex    or style.Color
+      local halftoneIndex = style.Halftone == -1 and self.HalftoneIndex or style.Halftone
+      local shadowIndex   = style.Shadow   == -1 and self.ShadowIndex   or style.Shadow
 
-      if TextRenderer.IsComposedId(charId) then
-        local letterCode, lowercase, diacriticCode, placementCode = TextRenderer.Decompose(charId)
+      Graphics:Pal(self.Font.ColorIndex,    colorIndex)
+      Graphics:Pal(self.Font.HalftoneIndex, halftoneIndex)
+      Graphics:Pal(self.Font.ShadowIndex,   shadowIndex)
 
-        local aboveSmallI = letterCode == TextRenderer.LowercaseICharCode
-          and placementCode == TextRenderer.Placements.Above
-        local dotlessLetterCode = TextRenderer.DotlessLowercaseICharCode
-
-        local letterSprite = self.Font.Gfx[aboveSmallI and dotlessLetterCode or letterCode]
-        local diacriticSprite = self.Font.Gfx[diacriticCode + 1] or self.Font.Gfx[0]
-
-        letterSprite = letterSprite or self.Font.Gfx[0]
-
-        width = self.Font.CharWidths[letterCode] or 16
-        leftMargin = self.Font.LeftMargins[letterCode] or 0
-        rightMargin = self.Font.RightMargins[letterCode] or 0
-        
-        x += leftMargin
-
-        local offset = self.Font.DiacriticOverrides[charId]
-        if offset == nil then
-          offset = self.Font.DefaultDiacriticOffsets[placementCode][lowercase][diacriticCode]
-          offset = offset or vec(0, 0)
+      for _, charId in ipairs(textRun.CharIds) do
+        if self.Typewriter and charsRendered >= visibleCount then
+          break
         end
 
-        if placementCode == TextRenderer.Placements.Above then
-          Graphics:DrawSprite(diacriticSprite.bmp, x + offset.x, y - offset.y)
-          Graphics:DrawSprite(letterSprite.bmp, x, y)
+        local width, leftMargin, rightMargin
+
+        if TextRenderer.IsComposedId(charId) then
+          local letterCode, lowercase, diacriticCode, placementCode = TextRenderer.Decompose(charId)
+
+          local aboveSmallI = letterCode == TextRenderer.LowercaseICharCode
+            and placementCode == TextRenderer.Placements.Above
+          local dotlessLetterCode = TextRenderer.DotlessLowercaseICharCode
+
+          local letterSprite = self.Font.Gfx[aboveSmallI and dotlessLetterCode or letterCode]
+          local diacriticSprite = self.Font.Gfx[diacriticCode + 1] or self.Font.Gfx[0]
+
+          letterSprite = letterSprite or self.Font.Gfx[0]
+
+          width = self.Font.CharWidths[letterCode] or 16
+          leftMargin = self.Font.LeftMargins[letterCode] or 0
+          rightMargin = self.Font.RightMargins[letterCode] or 0
+          
+          x += leftMargin
+
+          local offset = self.Font.DiacriticOverrides[charId]
+          if offset == nil then
+            offset = self.Font.DefaultDiacriticOffsets[placementCode][lowercase][diacriticCode]
+            offset = offset or vec(0, 0)
+          end
+
+          if placementCode == TextRenderer.Placements.Above then
+            Graphics:DrawSprite(diacriticSprite.bmp, x + offset.x, y - offset.y)
+            Graphics:DrawSprite(letterSprite.bmp, x, y)
+          else
+            Graphics:DrawSprite(letterSprite.bmp, x, y)
+            Graphics:DrawSprite(diacriticSprite.bmp, x + offset.x, y - offset.y)
+          end
         else
-          Graphics:DrawSprite(letterSprite.bmp, x, y)
-          Graphics:DrawSprite(diacriticSprite.bmp, x + offset.x, y - offset.y)
+          local sprite = self.Font.Gfx[charId] or self.Font.Gfx[0]
+          width = self.Font.CharWidths[charId] or 16
+          leftMargin = self.Font.LeftMargins[charId] or 0
+          rightMargin = self.Font.RightMargins[charId] or 0
+
+          x += leftMargin
+
+          Graphics:DrawSprite(sprite.bmp, x, y)
         end
-      else
-        local sprite = self.Font.Gfx[charId] or self.Font.Gfx[0]
-        width = self.Font.CharWidths[charId] or 16
-        leftMargin = self.Font.LeftMargins[charId] or 0
-        rightMargin = self.Font.RightMargins[charId] or 0
 
-        x += leftMargin
-
-        Graphics:DrawSprite(sprite.bmp, x, y)
+        x += width + rightMargin + self.CharSpacing
+        
+        charsRendered += 1
       end
-
-      x += width + rightMargin + self.CharSpacing
-      
-      charsRendered += 1
     end
+
+    Graphics:Pal(0)
+    Graphics:PopDrawContext()
+    self.Dirty = false
   end
 
-  Graphics:Pal(0)
+  x, y = self:GetWorldXY()
+  Graphics:DrawSprite(self.Buffer, x, y)
 end
 
 

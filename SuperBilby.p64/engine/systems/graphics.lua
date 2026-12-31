@@ -1,5 +1,3 @@
-local defaultDrawTarget = get_draw_target() --[[@as Userdata]]
-
 ---@class Graphics : System
 Graphics = {
   ---@type Graphical[]
@@ -17,9 +15,22 @@ Graphics = {
   ---@type ColorIndex
   PausableColorIndex = 0,
   ---@type Userdata
-  DefaultDrawTarget = defaultDrawTarget,
-  CurrentDrawTarget = defaultDrawTarget,
+  DefaultDrawTarget = get_draw_target(),
+  ---@type DrawContext[]
+  DrawContextStack = {},
+  ---@type number
+  ReferenceHeight = -1,
+
+  CameraAddress = 0x5510,
+  ClipAddress = 0x5528,
 }
+
+
+---Called in Maps.Load when a new map is loaded
+---@param map LoadedMap
+function Graphics:OnMapLoaded(map)
+  self.ReferenceHeight = map.Height
+end
 
 
 ---Adds the given graphical to the system
@@ -48,9 +59,10 @@ function Graphics:Remove(graphical)
 end
 
 
----Clears the screen with the color specified by the given index
-function Graphics:Cls()
-  cls(self.ClearColorIndex)
+---Clears the screen with the color specified by the given index, or Graphics.ClearColorIndex by default
+---@param colorIndex? integer
+function Graphics:Cls(colorIndex)
+  cls(colorIndex or self.ClearColorIndex)
 end
 
 
@@ -59,19 +71,6 @@ function Graphics:Sort()
     return a.Priority < b.Priority
   end)
   self.Dirty = false
-end
-
-
----Sets up the Graphics system to draw to the given target
----@param drawTarget Userdata
-function Graphics:SetDrawTarget(drawTarget)
-  self.CurrentDrawTarget = drawTarget
-end
-
-
----Resets the Graphics system so that it will draw to the default target
-function Graphics:ResetDrawTarget()
-  self.CurrentDrawTarget = self.DefaultDrawTarget
 end
 
 
@@ -86,7 +85,44 @@ function Graphics:Pal(...)
 end
 
 
----Politely asks each graphical to draw itself
+---Gets the current draw context (draw target and internal camera values)
+---@return DrawContext
+function Graphics:GetDrawContext()
+  ---@type DrawContext
+  return {
+    Target = get_draw_target(),
+    CamState = peek8(Graphics.CameraAddress),
+    ReferenceHeight = self.ReferenceHeight,
+  }
+end
+
+
+---Sets the draw context (draw target and internal camera values) to the given values
+---@param drawContext DrawContext
+function Graphics:SetDrawContext(drawContext)
+  set_draw_target(drawContext.Target)
+  poke8(Graphics.CameraAddress, drawContext.CamState)
+  self.ReferenceHeight = drawContext.ReferenceHeight
+end
+
+
+---Pushes a draw target onto the stack, creating a new context for it and pushing the camera position along with it
+---@param drawTarget Userdata
+function Graphics:PushDrawContext(drawTarget)
+  add(self.DrawContextStack, self:GetDrawContext())
+  set_draw_target(drawTarget)
+  camera()
+  self.ReferenceHeight = drawTarget:height()
+end
+
+
+function Graphics:PopDrawContext()
+  assert(#self.DrawContextStack > 0, "Attempted to pop an empty DrawContextStack")
+  self:SetDrawContext(deli(self.DrawContextStack))
+end
+
+
+---Politely asks each graphical to go draw itself
 function Graphics:Draw()
   Maps.Draw()
 
@@ -94,26 +130,21 @@ function Graphics:Draw()
     self:Sort()
   end
 
+  Cam:PreDraw()
+
   for _, graphical in ipairs(self.Graphicals) do
     graphical:Draw()
   end
 end
 
 
----Converts a world-space point to Picotron-specific Y-down XY integers
+---Converts a non-native point to Picotron-specific Y-down XY integers
 ---@param x number
 ---@param y number
----@return integer
----@return integer
-function Graphics.WorldToScreenXY(x, y)
-  local screenX = math.floor(x) --[[@as integer]]
-  -- CONSIDER:
-  --   Maybe math.ceil would be more correct here
-  local screenY = math.floor(y) --[[@as integer]]
-
-  screenY = Maps.Current.Height - screenY
-
-  return screenX, screenY
+---@return integer nativeX
+---@return integer nativeY
+function Graphics.ToNativeXY(x, y)
+  return math.floor(x), math.floor(Graphics.ReferenceHeight - y)
 end
 
 
@@ -122,7 +153,7 @@ end
 ---@param x number
 ---@param y number
 function Graphics:DrawSprite(sprite, x, y)
-  local screenX, screenY = Graphics.WorldToScreenXY(x, y)
+  local screenX, screenY = Graphics.ToNativeXY(x, y)
   spr(sprite, screenX, screenY)
 end
 
@@ -132,7 +163,7 @@ end
 ---@param y number
 ---@param colorIndex ColorIndex
 function Graphics:DrawPoint(x, y, colorIndex)
-  local screenX, screenY = Graphics.WorldToScreenXY(x, y)
+  local screenX, screenY = Graphics.ToNativeXY(x, y)
   pset(screenX, screenY, colorIndex)
 end
 
@@ -148,8 +179,8 @@ end
 
 
 function Graphics:DrawRect(x0, y0, x1, y1, colorIndex, filled)
-  local screenX0, screenY0 = Graphics.WorldToScreenXY(x0, y0)
-  local screenX1, screenY1 = Graphics.WorldToScreenXY(x1, y1)
+  local screenX0, screenY0 = Graphics.ToNativeXY(x0, y0)
+  local screenX1, screenY1 = Graphics.ToNativeXY(x1, y1)
   if filled then
     rectfill(screenX0, screenY0, screenX1, screenY1, colorIndex)
   else
@@ -159,7 +190,7 @@ end
 
 
 function Graphics:DrawCircle(x, y, r, colorIndex, filled)
-  local screenX, screenY = Graphics.WorldToScreenXY(x, y)
+  local screenX, screenY = Graphics.ToNativeXY(x, y)
   if filled then
     circfill(screenX, screenY, r, colorIndex)
   else
@@ -176,3 +207,12 @@ end
 function Graphics:IncrementPausableColorIndex()
   self.PausableColorIndex = (self.PausableColorIndex + 1) % Const.PALETTE_HALF
 end
+
+
+--------
+
+
+---@class DrawContext
+---@field Target Userdata
+---@field CamState integer
+---@field ReferenceHeight number

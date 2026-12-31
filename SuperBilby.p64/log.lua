@@ -2,7 +2,7 @@ Debug = {
 	EnableLogging = true,
 	IncludeFrameNumber = false,
 	IncludeTrace = true,
-	PrintToScreen = true,
+	PrintToScreen = false,
 	PrintToLogFile = false,
 	PrintToConsole = true,
 	LogFilePath = "/desktop/debug.txt"
@@ -28,7 +28,6 @@ function Debug.Log(message, stackDepth, colorIndex)
 		message = ("%8d | %s"):format(Engine.FrameCount, message)
 	end
 	
-	camera()
 	if Debug.IncludeTrace then
 		local info = debug.getinfo(stackDepth)
 		local fnStr = info.name or "?"
@@ -42,6 +41,7 @@ function Debug.Log(message, stackDepth, colorIndex)
 	end
 	
 	if Debug.PrintToScreen then
+		camera()
 		-- Pass nil for x and y to preserve default placement
 		print(message, nil, nil, colorIndex)
 	end

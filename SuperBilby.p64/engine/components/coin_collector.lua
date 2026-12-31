@@ -25,7 +25,9 @@ end
 ---@param coin Coin
 function CoinCollector:Collect(coin)
   self.Total += coin.Value
-  printh("Coin Total   " .. ("%3d"):format(self.Total))
+  color = coin.Value == 1 and Ansi.Yellow or (coin.Value == 2 and Ansi.Red or Ansi.Blue)
+  Debug.Log(Ansi.B .. Ansi.White .. "Coin Total   "
+    .. color .. ("%3d"):format(self.Total) .. Ansi.Reset)
 end
 
 
