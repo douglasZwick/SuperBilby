@@ -17,8 +17,7 @@ end
 
 
 function Sprite:Draw()
-  local x = self.Owner.Pos.x + self.Offset.x
-  local y = self.Owner.Pos.y + self.Offset.y
+  local x, y = self:GetWorldXY()
   Graphics:DrawSprite(self.TileIndex, x, y)
 end
 

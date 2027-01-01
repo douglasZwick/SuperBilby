@@ -15,7 +15,7 @@ Graphics = {
   ---@type ColorIndex
   PausableColorIndex = 0,
   ---@type Userdata
-  DefaultDrawTarget = get_draw_target(),
+  DefaultDrawTarget = nil, --[[@as Userdata]]
   ---@type DrawContext[]
   DrawContextStack = {},
   ---@type number
@@ -24,6 +24,11 @@ Graphics = {
   CameraAddress = 0x5510,
   ClipAddress = 0x5528,
 }
+
+
+function Graphics:Init()
+  self.DefaultDrawTarget = get_draw_target()
+end
 
 
 ---Called in Maps.Load when a new map is loaded
@@ -68,7 +73,7 @@ end
 
 function Graphics:Sort()
   table.sort(self.Graphicals, function(a, b)
-    return a.Priority < b.Priority
+    return a:GetEffectivePriority() < b:GetEffectivePriority()
   end)
   self.Dirty = false
 end
@@ -92,6 +97,7 @@ function Graphics:GetDrawContext()
   return {
     Target = get_draw_target(),
     CamState = peek8(Graphics.CameraAddress),
+    ClipState = peek8(Graphics.ClipAddress),
     ReferenceHeight = self.ReferenceHeight,
   }
 end
@@ -102,6 +108,7 @@ end
 function Graphics:SetDrawContext(drawContext)
   set_draw_target(drawContext.Target)
   poke8(Graphics.CameraAddress, drawContext.CamState)
+  poke8(Graphics.ClipAddress, drawContext.ClipState)
   self.ReferenceHeight = drawContext.ReferenceHeight
 end
 
@@ -112,6 +119,7 @@ function Graphics:PushDrawContext(drawTarget)
   add(self.DrawContextStack, self:GetDrawContext())
   set_draw_target(drawTarget)
   camera()
+  clip()
   self.ReferenceHeight = drawTarget:height()
 end
 
@@ -178,6 +186,13 @@ end
 -- end
 
 
+---Draws an axis-aligned rectangle
+---@param x0 number
+---@param y0 number
+---@param x1 number
+---@param y1 number
+---@param colorIndex integer
+---@param filled? boolean
 function Graphics:DrawRect(x0, y0, x1, y1, colorIndex, filled)
   local screenX0, screenY0 = Graphics.ToNativeXY(x0, y0)
   local screenX1, screenY1 = Graphics.ToNativeXY(x1, y1)
@@ -215,4 +230,5 @@ end
 ---@class DrawContext
 ---@field Target Userdata
 ---@field CamState integer
+---@field ClipState integer
 ---@field ReferenceHeight number

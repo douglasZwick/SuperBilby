@@ -28,6 +28,11 @@ function CoinCollector:Collect(coin)
   color = coin.Value == 1 and Ansi.Yellow or (coin.Value == 2 and Ansi.Red or Ansi.Blue)
   Debug.Log(Ansi.B .. Ansi.White .. "Coin Total   "
     .. color .. ("%3d"):format(self.Total) .. Ansi.Reset)
+  
+  local textRenderer = self.Owner.TextRenderer
+  if textRenderer then
+    textRenderer:SetText(tostring(self.Total))
+  end
 end
 
 

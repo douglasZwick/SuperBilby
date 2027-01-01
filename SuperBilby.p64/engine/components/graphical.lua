@@ -26,11 +26,31 @@ end
 function Graphical:GetOffsetX() return self.Offset.x end
 function Graphical:GetOffsetY() return self.Offset.y end
 function Graphical:GetOffsetXY() return self.Offset.x, self.Offset.y end
+---@param x number
+function Graphical:SetOffsetX(x)
+  self.Offset.x = x
+end
+---@param y number
+function Graphical:SetOffsetY(y)
+  self.Offset.y = y
+end
+---@param x number
+---@param y number
+function Graphical:SetOffsetXY(x, y)
+  self.Offset.x = x
+  self.Offset.y = y
+end
 
 
 function Graphical:SetPriority(priority)
   self.Priority = priority
   Graphics.Dirty = true
+end
+
+
+---@return integer
+function Graphical:GetEffectivePriority()
+  return self.Priority
 end
 
 

@@ -1,5 +1,5 @@
----Renders the provided text using the provided Font resource with the given style settings
----@class TextRenderer : Graphical
+---Renders the provided text, using the provided Font resource with the given style settings, to an offscreen buffer. Depends on a TextSprite or a HudText to make the text actually appear.
+---@class TextRenderer : Component
 TextRenderer = {
   Name = "TextRenderer",
   EntitySubstitutions = {
@@ -65,13 +65,13 @@ TextRenderer = {
   LowercaseICharCode = 105,
   DotlessLowercaseICharCode = 127,
 }
-TextRenderer.__index = setmetatable(TextRenderer, Graphical)
+TextRenderer.__index = setmetatable(TextRenderer, Component)
 
 ---Constructs a new TextRenderer component
 ---@param owner Cog
 ---@return TextRenderer
 function TextRenderer.New(owner)
-  local base = Graphical.New(owner)
+  local base = Component.New(owner)
   ---@class TextRenderer
   local inst = setmetatable(base, TextRenderer)
 
@@ -266,6 +266,7 @@ end
 
 
 function TextRenderer:PrepareText()
+  self.Dirty = true
   self.TextRuns, self.TextEvents, self.CharIds = self.Parse(self.Text)
 end
 
@@ -354,93 +355,98 @@ function TextRenderer:Update()
 end
 
 
-function TextRenderer:Draw()
-  local x, y
-
+---Gets the buffer. If it's dirty, generates and/or renders it as well.
+---@return Userdata buffer
+function TextRenderer:GetBuffer()
   if self.Dirty then
-    x, y = 0, self.Font.BlockHeight
-    Graphics:PushDrawContext(self:GenerateBuffer())
-    Graphics:Cls(0)
+    self:GenerateBuffer()
+    self:Render()
+  end
 
-    local visibleCount = math.floor(self.TypewriterIndex)
-    local charsRendered = 0
+  return self.Buffer
+end
 
-    for _, textRun in ipairs(self.TextRuns) do
+
+function TextRenderer:Render()
+  local x, y = 0, self.Font.BlockHeight
+  Graphics:PushDrawContext(self:GenerateBuffer())
+  Graphics:Cls(0)
+
+  local visibleCount = math.floor(self.TypewriterIndex)
+  local charsRendered = 0
+
+  for _, textRun in ipairs(self.TextRuns) do
+    if self.Typewriter and charsRendered >= visibleCount then
+      break
+    end
+
+    local style = textRun.Style
+    local colorIndex    = style.Color    == -1 and self.ColorIndex    or style.Color
+    local halftoneIndex = style.Halftone == -1 and self.HalftoneIndex or style.Halftone
+    local shadowIndex   = style.Shadow   == -1 and self.ShadowIndex   or style.Shadow
+
+    Graphics:Pal(self.Font.ColorIndex,    colorIndex)
+    Graphics:Pal(self.Font.HalftoneIndex, halftoneIndex)
+    Graphics:Pal(self.Font.ShadowIndex,   shadowIndex)
+
+    for _, charId in ipairs(textRun.CharIds) do
       if self.Typewriter and charsRendered >= visibleCount then
         break
       end
 
-      local style = textRun.Style
-      local colorIndex    = style.Color    == -1 and self.ColorIndex    or style.Color
-      local halftoneIndex = style.Halftone == -1 and self.HalftoneIndex or style.Halftone
-      local shadowIndex   = style.Shadow   == -1 and self.ShadowIndex   or style.Shadow
+      local width, leftMargin, rightMargin
 
-      Graphics:Pal(self.Font.ColorIndex,    colorIndex)
-      Graphics:Pal(self.Font.HalftoneIndex, halftoneIndex)
-      Graphics:Pal(self.Font.ShadowIndex,   shadowIndex)
+      if TextRenderer.IsComposedId(charId) then
+        local letterCode, lowercase, diacriticCode, placementCode = TextRenderer.Decompose(charId)
 
-      for _, charId in ipairs(textRun.CharIds) do
-        if self.Typewriter and charsRendered >= visibleCount then
-          break
-        end
+        local aboveSmallI = letterCode == TextRenderer.LowercaseICharCode
+          and placementCode == TextRenderer.Placements.Above
+        local dotlessLetterCode = TextRenderer.DotlessLowercaseICharCode
 
-        local width, leftMargin, rightMargin
+        local letterSprite = self.Font.Gfx[aboveSmallI and dotlessLetterCode or letterCode]
+        local diacriticSprite = self.Font.Gfx[diacriticCode + 1] or self.Font.Gfx[0]
 
-        if TextRenderer.IsComposedId(charId) then
-          local letterCode, lowercase, diacriticCode, placementCode = TextRenderer.Decompose(charId)
+        letterSprite = letterSprite or self.Font.Gfx[0]
 
-          local aboveSmallI = letterCode == TextRenderer.LowercaseICharCode
-            and placementCode == TextRenderer.Placements.Above
-          local dotlessLetterCode = TextRenderer.DotlessLowercaseICharCode
-
-          local letterSprite = self.Font.Gfx[aboveSmallI and dotlessLetterCode or letterCode]
-          local diacriticSprite = self.Font.Gfx[diacriticCode + 1] or self.Font.Gfx[0]
-
-          letterSprite = letterSprite or self.Font.Gfx[0]
-
-          width = self.Font.CharWidths[letterCode] or 16
-          leftMargin = self.Font.LeftMargins[letterCode] or 0
-          rightMargin = self.Font.RightMargins[letterCode] or 0
-          
-          x += leftMargin
-
-          local offset = self.Font.DiacriticOverrides[charId]
-          if offset == nil then
-            offset = self.Font.DefaultDiacriticOffsets[placementCode][lowercase][diacriticCode]
-            offset = offset or vec(0, 0)
-          end
-
-          if placementCode == TextRenderer.Placements.Above then
-            Graphics:DrawSprite(diacriticSprite.bmp, x + offset.x, y - offset.y)
-            Graphics:DrawSprite(letterSprite.bmp, x, y)
-          else
-            Graphics:DrawSprite(letterSprite.bmp, x, y)
-            Graphics:DrawSprite(diacriticSprite.bmp, x + offset.x, y - offset.y)
-          end
-        else
-          local sprite = self.Font.Gfx[charId] or self.Font.Gfx[0]
-          width = self.Font.CharWidths[charId] or 16
-          leftMargin = self.Font.LeftMargins[charId] or 0
-          rightMargin = self.Font.RightMargins[charId] or 0
-
-          x += leftMargin
-
-          Graphics:DrawSprite(sprite.bmp, x, y)
-        end
-
-        x += width + rightMargin + self.CharSpacing
+        width = self.Font.CharWidths[letterCode] or 16
+        leftMargin = self.Font.LeftMargins[letterCode] or 0
+        rightMargin = self.Font.RightMargins[letterCode] or 0
         
-        charsRendered += 1
-      end
-    end
+        x += leftMargin
 
-    Graphics:Pal(0)
-    Graphics:PopDrawContext()
-    self.Dirty = false
+        local offset = self.Font.DiacriticOverrides[charId]
+        if offset == nil then
+          offset = self.Font.DefaultDiacriticOffsets[placementCode][lowercase][diacriticCode]
+          offset = offset or vec(0, 0)
+        end
+
+        if placementCode == TextRenderer.Placements.Above then
+          Graphics:DrawSprite(diacriticSprite.bmp, x + offset.x, y - offset.y)
+          Graphics:DrawSprite(letterSprite.bmp, x, y)
+        else
+          Graphics:DrawSprite(letterSprite.bmp, x, y)
+          Graphics:DrawSprite(diacriticSprite.bmp, x + offset.x, y - offset.y)
+        end
+      else
+        local sprite = self.Font.Gfx[charId] or self.Font.Gfx[0]
+        width = self.Font.CharWidths[charId] or 16
+        leftMargin = self.Font.LeftMargins[charId] or 0
+        rightMargin = self.Font.RightMargins[charId] or 0
+
+        x += leftMargin
+
+        Graphics:DrawSprite(sprite.bmp, x, y)
+      end
+
+      x += width + rightMargin + self.CharSpacing
+      
+      charsRendered += 1
+    end
   end
 
-  x, y = self:GetWorldXY()
-  Graphics:DrawSprite(self.Buffer, x, y)
+  Graphics:Pal(0)
+  Graphics:PopDrawContext()
+  self.Dirty = false
 end
 
 

@@ -48,6 +48,7 @@ once "engine/components/coin_collector.lua"
 once "engine/components/coin.lua"
 once "engine/components/four_way_mover.lua"
 once "engine/components/four_way_controller.lua"
+once "engine/components/text_renderer.lua"
 
 -- Graphicals
 once "engine/components/graphicals/sprite.lua"
@@ -55,7 +56,13 @@ once "engine/components/graphicals/eyes.lua"
 once "engine/components/graphicals/point_graphic.lua"
 once "engine/components/graphicals/aabb_graphic.lua"
 once "engine/components/graphicals/circle_graphic.lua"
-once "engine/components/graphicals/text_renderer.lua"
+once "engine/components/graphicals/text_sprite.lua"
+once "engine/components/graphicals/widget.lua"
+
+-- Widgets
+once "engine/components/graphicals/widgets/hud_rect.lua"
+once "engine/components/graphicals/widgets/hud_text.lua"
+once "engine/components/graphicals/widgets/hud_sprite.lua"
 
 -- Colliders
 once "engine/components/colliders/point_collider.lua"

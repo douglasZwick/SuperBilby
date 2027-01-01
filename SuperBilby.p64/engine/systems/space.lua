@@ -24,19 +24,20 @@ end
 function Space:Init()
   self:CreateObjectsFromMap()
 
-  local startPos = GetWorldStartPos("TopDownHero")
+  local startPos = GetWorldStartPos("PlatformerHero")
 
-  local textTest = self:Create("TextTest", 16, Maps.Current.Height - 16)
-  local index = 0
-  local function addText(text)
-    local renderer = textTest:Add(TextRenderer.New(textTest))
-    renderer.Offset.y = -index * renderer.Font.BlockHeight
-    renderer:SetPriority(100)
-    renderer.Text = text
-    renderer.Typewriter = false
-    index += 1
-  end
+  -- local textTest = self:Create("TextTest", 16, Maps.Current.Height - 16)
+  -- local index = 0
+  -- local function addText(text)
+  --   local renderer = textTest:Add(TextRenderer.New(textTest))
+  --   renderer.Offset.y = -index * renderer.Font.BlockHeight
+  --   renderer:SetPriority(100)
+  --   renderer.Text = text
+  --   renderer.Typewriter = false
+  --   index += 1
+  -- end
 
+  --[[
   addText("à côté de la forêt, près du château | À CÔTÉ DE LA FORÊT, PRÈS DU CHÂTEAU")
   addText("le père, la mère, le bébé et le café | LE PÈRE, LA MÈRE, LE BÉBÉ ET LE CAFÉ")
   addText("noël, canoë, maïs, naïf, île, boîte | NOËL, CANOË, MAÏS, NAÏF, ÎLE, BOÎTE")
@@ -99,20 +100,26 @@ function Space:Init()
   addText("Personne ne savait exactement ce qu'il contenait, mais chacun s'accordait à dire qu'il pouvait changer le destin de celui qui le découvrirait.")
   addText("Éléonore remercia chaleureusement son hôtesse, rangea soigneusement la carte et reprit sa route avant la tombée de la nuit.")
   addText("Elle ignorait encore quelles épreuves l'attendaient, mais elle était sûre d'une chose : son aventure ne faisait que commencer.")
-  -- local textTest = self:Create("TextTest", startPos.x - 200, startPos.y - 8)
-  -- local textRenderer = textTest:Add(TextRenderer.New(textTest))
-  -- textRenderer.Typewriter = true
-  -- textRenderer.CharSpacing = 0
-  -- textRenderer.Text = ""
-  -- textRenderer.Text = "<color=12>Hwæt!</> We <color=8>Gar-Dena</> in gear-dagum, "
-  --   .. "<color=10>þeod-cyninga þrym gefrunon</>, hu ða æþelingas ellen fremedon."
+  ]]
+  local textTest = self:Create("TextTest", startPos.x - 200, startPos.y - 8)
+  local textRenderer = textTest:Add(TextRenderer.New(textTest))
+  textRenderer.Typewriter = true
+  textRenderer.Text = "<color=12>Hwæt!</> We <color=8>Gar-Dena</> in gear-dagum, "
+    .. "<color=10>þeod-cyninga þrym gefrunon</>, hu ða æþelingas ellen fremedon."
   -- textRenderer.Text = "Pack my <color=10>box</> with five dozen liquor jugs, please. "
   --   .. "We have a long journey ahead of us, and we're gonna need all the booze we can get. "
   --   .. "I'll drive."
-  -- textRenderer.Text = ""
-  -- for i = 128, 255 do
-  --   textRenderer.Text ..= utf8.char(i)
-  -- end
+  textTest:Add(TextSprite.New(textTest))
+
+  -- local hudTest = self:Create("HudTest")
+  -- local hudTextRenderer = hudTest:Add(TextRenderer.New(hudTest))
+  -- hudTextRenderer.Text = "0"
+  -- local hudText = hudTest:Add(HudText.New(hudTest))
+  -- hudText:SetOffsetXY(32, Cam.Size.y - 13)
+  -- hudText:SetPriority(10)
+  -- local hudSprite = hudTest:Add(HudSprite.New(hudTest))
+  -- hudSprite.TileIndex = 14
+  -- hudSprite:SetOffsetXY(16, Cam.Size.y - 12)
 
   Cam:SetBounded(startPos)
   

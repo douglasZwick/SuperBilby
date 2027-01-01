@@ -62,5 +62,30 @@ Resources.Prefabs.PlatformerHero = {
         DeadFrameIndex = 4,
       }
     },
+    {
+      Class = HudSprite,
+      Properties = {
+        Offset = {
+          x = 16,
+          y = 256,
+        },
+        TileIndex = 14,
+      }
+    },
+    {
+      Class = TextRenderer,
+      Properties = {
+        Text = "0",
+      }
+    },
+    {
+      Class = HudText,
+      Properties = {
+        Offset = {
+          x = 32,
+          y = 256,
+        },
+      }
+    },
   },
 }

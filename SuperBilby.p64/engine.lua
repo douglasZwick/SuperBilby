@@ -28,6 +28,7 @@ function Engine.Init()
   Space:Load()
   Cam:Init()
   Space:Init()
+  Graphics:Init()
 end
 
 
