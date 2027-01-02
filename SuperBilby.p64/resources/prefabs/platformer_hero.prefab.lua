@@ -87,5 +87,6 @@ Resources.Prefabs.PlatformerHero = {
         },
       }
     },
+    { Class = CheckpointResponder },
   },
 }

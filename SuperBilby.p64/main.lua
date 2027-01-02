@@ -49,6 +49,9 @@ once "engine/components/coin.lua"
 once "engine/components/four_way_mover.lua"
 once "engine/components/four_way_controller.lua"
 once "engine/components/text_renderer.lua"
+once "engine/components/checkpoint.lua"
+once "engine/components/checkpoint_responder.lua"
+once "engine/components/sprite_animator.lua"
 
 -- Graphicals
 once "engine/components/graphicals/sprite.lua"
@@ -72,6 +75,7 @@ once "engine/components/colliders/circle_collider.lua"
 RegisterResourceType("Prefabs", "prefab")
 RegisterResourceType("Scenes", "scene")
 RegisterResourceType("Fonts", "font")
+RegisterResourceType("AnimationStates", "animation")
 once "resources/fonts/fonts.lua"
 
 FinalizeManifest()

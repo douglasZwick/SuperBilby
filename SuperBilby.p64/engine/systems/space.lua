@@ -104,6 +104,7 @@ function Space:Init()
   local textTest = self:Create("TextTest", startPos.x - 200, startPos.y - 8)
   local textRenderer = textTest:Add(TextRenderer.New(textTest))
   textRenderer.Typewriter = true
+  -- textRenderer.ColorIndex = 28
   textRenderer.Text = "<color=12>Hwæt!</> We <color=8>Gar-Dena</> in gear-dagum, "
     .. "<color=10>þeod-cyninga þrym gefrunon</>, hu ða æþelingas ellen fremedon."
   -- textRenderer.Text = "Pack my <color=10>box</> with five dozen liquor jugs, please. "

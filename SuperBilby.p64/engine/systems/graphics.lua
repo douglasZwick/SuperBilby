@@ -14,6 +14,10 @@ Graphics = {
   -- Increments by one every frame, but can be paused. Preferred in non-debugging use cases.
   ---@type ColorIndex
   PausableColorIndex = 0,
+  ---@type PaletteMap
+  CurrentPalette = {},
+  ---@type PaletteMap[]
+  PaletteStack = {},
   ---@type Userdata
   DefaultDrawTarget = nil, --[[@as Userdata]]
   ---@type DrawContext[]
@@ -113,6 +117,31 @@ function Graphics:SetDrawContext(drawContext)
 end
 
 
+---Pushes a palette onto the stack
+---@param palette PaletteMap
+function Graphics:PushPalette(palette)
+  add(self.PaletteStack, self.CurrentPalette)
+  self.CurrentPalette = palette
+  self:ApplyCurrentPalette()
+end
+
+
+---Pops a palette off the stack
+function Graphics:PopPalette()
+  assert(#self.PaletteStack > 0, "Attempted to pop an empty PaletteStack")
+  self.CurrentPalette = deli(self.PaletteStack)
+  self:ApplyCurrentPalette()
+end
+
+
+function Graphics:ApplyCurrentPalette()
+  self:Pal(0)
+  for key, value in pairs(self.CurrentPalette) do
+    self:Pal(key, value)
+  end
+end
+
+
 ---Pushes a draw target onto the stack, creating a new context for it and pushing the camera position along with it
 ---@param drawTarget Userdata
 function Graphics:PushDrawContext(drawTarget)
@@ -141,7 +170,17 @@ function Graphics:Draw()
   Cam:PreDraw()
 
   for _, graphical in ipairs(self.Graphicals) do
+    local shouldSwitch = next(graphical.Palette) != nil
+      or next(self.CurrentPalette) != nil
+    if shouldSwitch then
+      self:PushPalette(graphical.Palette)
+    end
+
     graphical:Draw()
+
+    if shouldSwitch then
+      self:PopPalette()
+    end
   end
 end
 
